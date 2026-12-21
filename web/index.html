@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pledge · Reclaim your life</title>
-<meta name="description" content="Pledge is a screen time coach for iPhone. Pick the apps that take your time, set a daily limit, give your word.">
+<meta name="description" content="Pledge is a coach for your life, on iPhone. Steve starts by cutting the noise on your phone, then helps you work out what you want the time for.">
 <meta name="theme-color" content="#140C0B">
 <meta property="og:title" content="Pledge · Reclaim your life">
-<meta property="og:description" content="A screen time coach for iPhone. Pick the apps that take your time, set a daily limit, give your word.">
+<meta property="og:description" content="A coach for your life. He starts by cutting the noise on your phone.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
@@ -301,19 +301,19 @@
   .p-steve .p-line span { display: block; color: var(--text-2); }
   .p-steve .p-btn { align-self: stretch; }
 
-  /* 2 · The limit */
-  .p-limit .p-heading { margin-top: 22px; }
-  .p-value { margin-top: 42px; font: 600 44px/48px var(--ui); letter-spacing: -0.02em; color: var(--text); }
-  .p-value small { font: 400 16px/20px var(--ui); letter-spacing: 0; margin-left: 6px; }
-  .p-track { margin-top: 22px; height: 4px; border-radius: 2px; background: var(--surface); position: relative; }
-  .p-track i { position: absolute; left: 0; top: 0; bottom: 0; width: 25%; border-radius: 2px; background: var(--text); }
-  .p-track b { position: absolute; left: 25%; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--text); }
-  .p-ticks { margin-top: 14px; display: flex; justify-content: space-between; font: 400 11px/14px var(--ui); color: var(--text-3); }
-  .p-chips { margin-top: 20px; display: flex; gap: 8px; }
-  .p-chips span { flex: 1; height: 36px; border-radius: 12px; border: 1px solid var(--edge); font: 400 14px/34px var(--ui); text-align: center; color: var(--text-2); }
+  /* 2 · Steve's question, small sun above it as in the app. */
+  .p-ask .p-sun-s { width: 34px; height: 34px; border-radius: 50%; background: var(--solar); align-self: center; margin-top: 6px; box-shadow: 0 0 40px 14px rgba(237, 96, 42, 0.32); }
+  .p-ask .p-heading { margin-top: 34px; font-size: 21px; line-height: 26px; }
+  .p-chips { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .p-chips span { height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid var(--divider); font: 400 13px/32px var(--ui); color: var(--text-2); }
   .p-chips span.on { background: var(--text); border-color: var(--text); color: var(--on-action); font-weight: 600; }
-  .p-back { margin-top: 28px; font: 400 15px/22px var(--ui); color: var(--text-2); }
-  .p-back b { display: block; font: 600 30px/36px var(--ui); letter-spacing: -0.02em; color: var(--text); }
+  .p-input { height: 44px; border-radius: 22px; border: 1px solid rgba(248, 240, 230, 0.14); background: rgba(48, 27, 23, 0.9); padding: 0 16px; font: 400 13px/42px var(--ui); color: var(--text-3); }
+
+  /* Steve's line in the coach section. */
+  .say { max-width: 380px; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .say .s-sun { width: 40px; height: 40px; border-radius: 50%; background: var(--solar); box-shadow: 0 0 50px 16px rgba(237, 96, 42, 0.3); }
+  .say p { font: 400 22px/28px var(--ui); letter-spacing: -0.01em; color: var(--text); }
+  .say p + p { margin-top: 14px; color: var(--text-2); }
 
   /* 3 · The seal: the sun going down behind a hill. */
   .p-seal { justify-content: flex-end; }
@@ -418,7 +418,7 @@
   <div class="horizon" aria-hidden="true"></div>
 
   <div class="wrap below">
-    <p class="body">Pledge is a screen time coach for iPhone. Pick the apps that take your time, set a daily limit, and give your word.</p>
+    <p class="body">Pledge is a coach for your life. Steve starts where the time goes, your phone, and cuts the noise. Then he helps you work out what you actually want it for.</p>
     <form class="join" data-join novalidate>
       <div class="row">
         <input type="email" name="email" autocomplete="email" inputmode="email" placeholder="Your email" aria-label="Your email" required>
@@ -474,15 +474,15 @@
   <section id="how">
     <div class="wrap">
       <div class="section-head reveal">
-        <p class="caption">How it works</p>
-        <h2 class="heading">A coach, a limit, your word.</h2>
+        <p class="caption">How it starts</p>
+        <h2 class="heading">Less noise. More signal.</h2>
       </div>
 
       <div class="steps">
         <div class="step reveal">
           <div class="phone p-steve" aria-hidden="true">
             <div class="p-sun"></div>
-            <p class="p-line">Mind if I take a look?<span>It stays on your phone.</span></p>
+            <p class="p-line">Mind if I look at your Screen Time?<span>It stays on your phone.</span></p>
             <div class="grow"></div>
             <div class="p-btn">Sure, take a look</div>
           </div>
@@ -492,20 +492,16 @@
         </div>
 
         <div class="step reveal">
-          <div class="phone p-limit" aria-hidden="true">
-            <div class="p-top"><span class="caption">Step 3 of 5</span></div>
-            <p class="p-heading">Set your daily limit.</p>
-            <p class="p-value">30<small>min a day</small></p>
-            <div class="p-track"><i></i><b></b></div>
-            <div class="p-ticks"><span>0</span><span>30</span><span>60</span><span>90</span><span>120</span></div>
-            <div class="p-chips"><span class="on">30</span><span>60</span><span>90</span></div>
-            <p class="p-back">You get back<b>9 years</b>of your life.</p>
+          <div class="phone p-ask" aria-hidden="true">
+            <div class="p-sun-s"></div>
+            <p class="p-heading">If you had that time back, what would you do with it?</p>
+            <div class="p-chips"><span>Sleep</span><span class="on">People</span><span>Focus</span><span>Presence</span></div>
             <div class="grow"></div>
-            <div class="p-btn">Continue</div>
+            <div class="p-input">Or say it your way…</div>
           </div>
           <p class="caption">02</p>
-          <h3>You set the limit.</h3>
-          <p>Pick the apps that take the most from you. Say how much of them is enough per day, and for how long: 7, 15 or 30 days.</p>
+          <h3>He asks what it's for.</h3>
+          <p>Not how many minutes. What you'd do with them. Your answer is where the coaching starts, and Steve keeps coming back to it.</p>
         </div>
 
         <div class="step reveal">
@@ -517,46 +513,48 @@
           </div>
           <p class="caption">03</p>
           <h3>You give your word.</h3>
-          <p>Press and hold to seal it. From then on, when the limit is hit, the apps are blocked until midnight.</p>
+          <p>Steve proposes a first step and you seal it. Past the limit, the apps that take your time go quiet until midnight. Every promise you keep is proof that you can.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="rules">
+  <section id="coach">
     <div class="wrap rules">
       <div class="rules-left reveal">
-        <p class="caption">The pledge</p>
-        <h2 class="heading">Nothing on it but your word.</h2>
+        <p class="caption">Then the real work</p>
+        <h2 class="heading">A coach who gets to know you.</h2>
         <div class="glow-spot" aria-hidden="true">
-          <div class="bubble">
-            <p class="meta">3 apps · 30 min a day</p>
-            <p class="line"><b>12 min</b> left today.</p>
-            <div class="bar"><i></i></div>
+          <div class="say">
+            <div class="s-sun"></div>
+            <div>
+              <p>You've skipped the gym three Mondays running.</p>
+              <p>What's Monday like?</p>
+            </div>
           </div>
         </div>
       </div>
 
       <ul class="rule-list reveal">
         <li>
-          <h3>That's enough for today.</h3>
-          <p>When you reach your limit, iOS Screen Time blocks the apps you chose until midnight.</p>
+          <h3>He asks before he advises.</h3>
+          <p>Steve is curious about you first. Talk to him by voice or text, whenever you want.</p>
         </li>
         <li>
-          <h3>Take 5 minutes.</h3>
-          <p>Need something in a blocked app? Take a 5-minute break, up to three a day. Your pledge keeps running.</p>
+          <h3>He remembers.</h3>
+          <p>What you told him last week comes back when it matters. Over time he notices the patterns you can't see from inside them.</p>
         </li>
         <li>
-          <h3>You can give up.</h3>
-          <p>Giving up unlocks the apps and ends the pledge. So does deleting Pledge or turning off its Screen Time access.</p>
+          <h3>One small step at a time.</h3>
+          <p>A promise you can keep beats a plan you won't. You pick the steps, and each one you keep builds the next.</p>
+        </li>
+        <li>
+          <h3>No money on the line.</h3>
+          <p>A pledge is a promise to yourself. You can give up any time; it just ends.</p>
         </li>
         <li>
           <h3>Your Screen Time stays on your phone.</h3>
           <p>Which apps you chose and how long you use them never reach our servers.</p>
-        </li>
-        <li>
-          <h3>It's free.</h3>
-          <p>A pledge is a promise to yourself. That's all that's on it.</p>
         </li>
       </ul>
     </div>

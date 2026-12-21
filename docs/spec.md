@@ -196,17 +196,36 @@ paid.
 
 ## Decisions taken
 
-- **No pledges** (owner, 23 Nov 2026: "Pledges are getting in the way").
-  This means no limits, durations, seal, pledge cards, breaks, past
-  pledges or give-up.
-- **No Screen Time at all** (owner, 23 Nov 2026). This means no access
-  request, no app picking, no usage reports, no blocking, and none of the
-  four extensions. Phone use comes up only when the user talks about it.
-  This replaces the earlier idea of screen time as "a vehicle for self
-  realization" (see Open questions).
-- **Onboarding ends in conversation, then Home** (owner, 23 Nov 2026). It
-  keeps the opener and Steve's first conversation, then goes to Home. There
-  is no plan and no seal.
+- **Cutting the noise is the vehicle** (owner, 21 Dec 2026: "the goal
+  is a coach that helps you figure out yourself and your life; cutting the
+  distraction and noise is the vehicle to achieve that"). This reverses
+  the 23 Nov decisions "No pledges" and "No Screen Time at all". Screen
+  Time, the film, app picking and blocking stay. Steve is the product;
+  noise is where he starts.
+- **The pledge stays, as Steve's experiment** (21 Dec 2026, proposal the
+  owner went ahead with). A pledge is the promise to yourself the North
+  star is about: Steve proposes it, you accept it with one tap and seal
+  it. What got in the way was the form around it (sliders, durations,
+  step counters), not the promise. The app stays "Pledge"; the promise is
+  "your word".
+- **Onboarding collects only what Steve needs to act** (owner, 21 Dec
+  2026: "absolutely intentional and methodical; anything we ask for adds
+  friction"). Each ask must change what Steve does next and give
+  something back at once. Values, purpose, people and history are learned
+  over weeks in conversation, never asked up front. In order:
+  1. Screen Time access (gives back: the film, your week to your life);
+  2. "If you had that time back, what would you do with it?" in the
+     user's own words or voice, chips as a shortcut (the coaching seed;
+     Steve says it back);
+  3. "When does it take you?" (the moment to protect);
+  4. which apps (blocking needs them);
+  5. Steve's plan, one tap, then the seal (limit and length are his to
+     set, changeable, never asked);
+  6. "I'll check in tonight at 9, okay?" (notifications; without
+     check-ins there is no coaching loop);
+  7. sign-in, "so I remember you".
+  Not built yet: today's order is when → purpose (chips only) → apps →
+  plan, and there is no check-in ask.
 - **No money anywhere** (owner, 20 Nov 2026). App Review rejected money
   penalties under 3.2.2.
 - **Steve is the sun**, the logo's flat ivory disc, and he is the same
@@ -511,7 +530,9 @@ data).
 
 ## What goes from today's app
 
-When building starts, not before:
+Superseded in part (21 Dec 2026): Screen Time, the pledge steps and the
+seal stay (see Decisions taken). The rest still applies when building
+starts, not before:
 
 - **App screens:** the pledge steps and seal, PledgeDetail, past pledges
   and ChallengeCompleted.
