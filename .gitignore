@@ -39,3 +39,9 @@ yarn-error.*
 /android/
 /targets/*
 !/targets/ReportExtension/
+# Firebase service-account keys (secrets)
+*service-account*.json
+*firebase-adminsdk*.json
+
+# JetBrains
+.idea/

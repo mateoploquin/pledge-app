@@ -16,8 +16,7 @@ import {
   todayEventLog,
 } from "../home/home.controller";
 import { BREAKS_PER_DAY } from "../home/home.constants";
-import { chargeBreak } from "../../services/stripe-api";
-import { completePledge, syncedIdToken } from "../../services/sendPledgeData";
+import { completePledge, syncedIdToken, takeBreak } from "../../services/sendPledgeData";
 import { haptics } from "../../utils/haptics";
 import { getPledge, pledgeEndsAt, removePledge, updatePledge } from "../../services/pledges";
 import { auth } from "../../firebaseConfig";
@@ -27,7 +26,8 @@ const NO_USAGE: DailyUsage = { usedMinutes: 0, remainingMinutes: 0, limitReached
 
 /**
  * One pledge's state and actions: its countdown, the end of the pledge and
- * paid breaks. Breaks charge first, then record, then unlock, in that order.
+ * breaks. A break is counted by the backend first, then recorded, then
+ * unlocks, in that order. Breaks are free (coach pivot, 20 Nov 2026).
  */
 export const usePledgeDetail = (navigation: any, id: string, surrenderAt?: number) => {
   const [pledge, setPledge] = useState<Pledge | null>(null);
@@ -134,22 +134,19 @@ export const usePledgeDetail = (navigation: any, id: string, surrenderAt?: numbe
     Alert.alert("Today's events", lines.length ? lines.join("\n") : "None yet.");
   };
 
-  /** $1 for 5 minutes with the apps open; the pledge keeps running. */
-  const takeBreak = async () => {
+  /** 5 minutes with the apps open, three a day; the pledge keeps running. */
+  const startABreak = async () => {
     if (!pledge || buyingBreak) return;
     haptics.press();
     setBuyingBreak(true);
     try {
       const day = localDay();
-      const result = await chargeBreak(await syncedIdToken(pledge), pledge.id, day);
-      if (result.status !== "succeeded" && result.status !== "processing") {
-        throw new Error(`Payment ${result.status ?? "failed"}`);
-      }
+      const result = await takeBreak(await syncedIdToken(pledge), pledge.id, day);
       const startedAt = new Date();
       const list = await updatePledge(pledge.id, {
         breakStartedAt: startedAt.toISOString(),
         breaksDay: day,
-        breaksToday: result.breaksToday ?? BREAKS_PER_DAY - breaksLeft + 1,
+        breaksToday: result.used ?? BREAKS_PER_DAY - breaksLeft + 1,
       });
       const updated = list.find((p) => p.id === pledge.id) ?? pledge;
       setPledge(updated);
@@ -157,7 +154,7 @@ export const usePledgeDetail = (navigation: any, id: string, surrenderAt?: numbe
       try {
         await startBreak(updated, startedAt);
       } catch (e: any) {
-        Alert.alert("Paid, but the apps didn't unlock", `Open Pledge again in a moment.\n\n${e?.message ?? ""}`);
+        Alert.alert("Your break started, but the apps didn't unlock", `Open Pledge again in a moment.\n\n${e?.message ?? ""}`);
       }
     } catch (error: any) {
       const detail = error?.response?.data?.error ?? error?.message ?? "Unknown error";
@@ -180,6 +177,6 @@ export const usePledgeDetail = (navigation: any, id: string, surrenderAt?: numbe
     blocked,
     breaksLeft,
     showEventLog,
-    takeBreak,
+    takeBreak: startABreak,
   };
 };

@@ -12,39 +12,16 @@ const headers = async () => {
   return { Authorization: `Bearer ${await user.getIdToken()}` };
 };
 
-export type Card = { brand: string; last4: string };
-
-/** "Visa 4242", or null when no card is saved. */
-export async function fetchCard(): Promise<Card | null> {
-  const { data } = await axios.get<{ card: Card | null }>(`${API_URL}/stripe/payment-method`, {
-    headers: await headers(),
-  });
-  return data.card ?? null;
-}
-
-export type Charge = {
-  id: string;
-  kind: "pledge" | "break";
-  /** Cents. */
-  amount: number;
-  currency: string;
-  pledgeId?: string;
-  createdAt: string;
-};
-
-export async function fetchCharges(): Promise<Charge[]> {
-  const { data } = await axios.get<{ charges: Charge[] }>(`${API_URL}/charges`, { headers: await headers() });
-  return data.charges;
-}
-
 export type PastPledge = {
   id: string;
-  pledgeValue: number;
+  timeValue?: number;
   durationDays: number;
-  status: "active" | "surrendered" | "completed" | "forfeited";
+  /** "surrendered" is a give-up from before the coach pivot, when it cost money. */
+  status: "active" | "given_up" | "surrendered" | "completed" | "forfeited";
   createdAt: string;
   endsAt: string;
   completedAt?: string;
+  givenUpAt?: string;
   chargedAt?: string;
 };
 
@@ -64,12 +41,9 @@ async function clearLocalPledges() {
   reassertBlocks([]);
 }
 
-/**
- * Deletes the account. With pledges running, `charge` must be true: the
- * backend charges them first, the same as giving up, then deletes.
- */
-export async function deleteAccount(charge: boolean): Promise<void> {
-  await axios.delete(`${API_URL}/account${charge ? "?charge=1" : ""}`, { headers: await headers() });
+/** Deletes the account and everything on it; running pledges simply end. */
+export async function deleteAccount(): Promise<void> {
+  await axios.delete(`${API_URL}/account`, { headers: await headers() });
   await clearLocalPledges();
   await firebaseSignOut(auth).catch(() => {});
 }

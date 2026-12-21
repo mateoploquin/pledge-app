@@ -1,7 +1,7 @@
 # Pledge — design
 
 > Dark editorial "last light": Noto Serif Display caps on brand moments,
-> Inter for all UI and money, one accent (the brand orange #ED602A). Source: the Paper file
+> Inter for all UI and numbers, one accent (the brand orange #ED602A). Source: the Paper file
 > "Pledge — Design System". The Tokens and Type sections below are current
 > (17 Nov 2026); "The feel in one paragraph" and some component notes still
 > describe the older look in places.
@@ -25,7 +25,7 @@ light, fine grain, edges sinking into dark.
   coloured specks), about one pixel per speck. It is one tile,
   `assets/textures/grain.png` (256 px, drawn at 128 pt and repeated), laid over
   the background and under the content. Strength: 26 % opacity on brand
-  moments, 18 % on screens with money or limits. It also hides gradient
+  moments, 18 % on screens with limits. It also hides gradient
   banding.
 - **Vignette on brand moments.** The edges darken to near-black so the light
   seems to come from inside the frame.
@@ -75,8 +75,19 @@ light, fine grain, edges sinking into dark.
   bottom, two sizes of Inter, and no control drawn over it: the whole
   screen is held (a logo over the sunset looked "weird", owner). The rest of the v3 poster (Anton, Oswald, mono, full-screen
   posters) is not used; it is kept on the branch `v3-poster`.
-- **Making a pledge uses solid buttons (owner, 8 Nov 2026).** In the wizard
-  and the card step, the main button and the selected chip are solid
+- **The coach is the sun (owner, 20 Nov 2026; Paper page "07 Coach
+  pivot", artboard "Coach D · Max, one continuous take").** Steve is the
+  last-light sun on the brand ground, his lines in Inter under him, one at
+  a time. While he reads he folds into three typing dots (22 pt, 38 pt
+  apart); in the film those dots spread into last week by the hour, the
+  worst 3 hours in the brand orange, then into a life in years, and gather
+  back into the sun, which then rises (to 17 % of the screen, about half
+  size) for the question, with outlined quick-answer chips and a text
+  field. One continuous take: the app's sun and dots and the extension's
+  sit in the same places (`LAYOUT` in `coach-take.ts` ↔ `TakeLayout` in
+  `CoachTake.swift`), so the hand-overs don't show.
+- **Making a pledge uses solid buttons (owner, 8 Nov 2026).** In the wizard,
+  the main button and the selected chip are solid
   ivory with espresso SemiBold text, radius 12, as in v1. Unselected chips and
   "Choose apps" are thin outlines; disabled Continue is a surface fill with
   tertiary text. The same ivory button is on Home, detail and Account.
@@ -154,10 +165,10 @@ a font; that is Apple's).
 | --- | --- | --- | --- |
 | `hero` | Noto Serif Display caps, −0.025 em | 48/50 | the opener's line |
 | `display` | Noto Serif Display caps, −0.025 em | 42/46 | brand moments: "You kept your word." |
-| seal promise | Inter SemiBold, −0.025 em | 38/42 | "30 min a day. 30 days." only; "or I pay $10." Inter 20/26 ivory; the signature: the name Inter 20, a hairline, "SIGNED 18 NOV 2026" caption at 70 % ivory; "Press and hold to seal" Inter SemiBold 16, the legal line Inter 12 |
+| seal promise | Inter SemiBold, −0.025 em | 38/42 | "30 min a day. 30 days." only; "On my word." Inter 20/26 ivory; the signature: the name Inter 20, a hairline, "SIGNED 18 NOV 2026" caption at 70 % ivory; "Press and hold to seal" Inter SemiBold 16, the legal line Inter 12 |
 | `heading` | Inter Medium, −0.02 em | 30/36 | every screen title: wizard questions, Home, pledge detail, Account, the give-up sheet |
-| `value` | Inter SemiBold, −0.02 em | 44/48 | time and money |
-| `row` | Inter Regular (SemiBold for amounts) | 16/20 | list rows, options, units next to a value, buttons |
+| `value` | Inter SemiBold, −0.02 em | 44/48 | time |
+| `row` | Inter Regular (SemiBold for values) | 16/20 | list rows, options, units next to a value, buttons |
 | `body` | Inter Regular, #E6D8CC | 16/24 | sentences |
 | `small` | Inter Regular, #E6D8CC | 14/20 | meta ("12 days left"), hints, callout text, legal. Nothing smaller but captions |
 | `caption` | Inter Medium caps, 0.14 em | 11/14 | `Caption`: step counters, section labels, "HOLD TO SEAL" |
@@ -178,8 +189,7 @@ a font; that is Apple's).
   top row) → the control at a fixed distance under it, as placed in Paper
   B1–B8 (28 pt; 120 for the sliders, 160 for the length list, 24 on
   Review) → footer buttons. Review's footer is the terms checkbox over the
-  button with no quiet Back; the card step's footer is "Add a card" and
-  "Back", shown only after the sheet was closed or failed.
+  button with no quiet Back.
 - Nothing sits on the home indicator. Secondary links get 12/16 padding.
 - The opener's content block is pinned to the bottom (sides 24): 40 pt from
   the screen edge (Paper "A1", on a phone with a 34 pt home indicator); the Apple button's
@@ -213,12 +223,10 @@ a font; that is Apple's).
   swaps, then fades the new in over 450 ms, so two sets of controls are
   never on screen together. One wrapper per slot with a changing `id`, not
   one per state that mounts and unmounts (mount is a cut).
-- Big number with a small word (the amount's currency sign, "min a day",
-  "days"): one `Text` run with the small word nested, never two texts in a
-  flex row with `alignItems: "baseline"`. iOS aligns flex items by their
-  bottom edge, not the glyph baseline, so the small word sits low. The
-  currency sign goes before the number, no space, as everywhere else
-  ("$10 on your word").
+- Big number with a small word ("min a day", "days"): one `Text` run with
+  the small word nested, never two texts in a flex row with `alignItems:
+  "baseline"`. iOS aligns flex items by their bottom edge, not the glyph
+  baseline, so the small word sits low.
 - `SetSlider`: ivory track fill and thumb on an espresso track, evenly spaced tick labels passed
   explicitly, animated jump when a preset chip is tapped, selection haptic
   on each value change, thumb must not drift from the value.
@@ -295,7 +303,9 @@ a font; that is Apple's).
 - Questions, not instructions, on pledge steps. No hint text under controls.
 - "Pledge", "your word", "keep your word", "give up". Never "challenge",
   "penalty", "fine", "fee", "fail".
-- Plain money: "Unlock for $5", "What's your word worth?"
+- No money words (owner, 20 Nov 2026): no amounts, "pay", "charge" or
+  "card". The stake is the word: "On my word.", "Give up and unlock",
+  "Take 5 minutes".
 - Errors: say what happened and what to do, in one sentence each.
 
 ## Film and imagery
@@ -315,7 +325,7 @@ a font; that is Apple's).
   (`assets/icon.png`, owner chose solar on 7 Nov 2026). Both images are drawn
   from the master geometry with exact colours, not exported from Paper,
   which shifts colours on export.
-- Stripe card sheet and the Terms/Privacy pages use the same palette.
+- The Terms/Privacy pages use the same palette.
 - Shield (block screen): ink material blur, cream title, muted subtitle,
   SF Symbol `lock.fill` (iOS tints it; the library ignores a custom tint),
   ivory primary with an espresso label, #E6D8CC secondary. Animation is not possible there.

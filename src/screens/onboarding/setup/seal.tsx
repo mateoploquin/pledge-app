@@ -33,7 +33,8 @@ import SignatureInk from "../../../components/ink/signature-ink";
 import { openLegal } from "../../../services/legal";
 import { haptics } from "../../../utils/haptics";
 import { color, fonts, spacing } from "../../../theme/tokens";
-import { CURRENCY_SYMBOL } from "../../../config";
+import Max from "../../coach/max";
+import { LAYOUT } from "../../coach/coach-take";
 
 /** One breath: how long the seal is held. */
 const HOLD_MS = 4000;
@@ -55,6 +56,16 @@ const REST = require("../../../../assets/video/seal-rest.mp4");
 /** The rest loop's speed (owner, 19 Nov 2026: "much faster, just like in the video"). */
 const REST_RATE = 2.6;
 const GRAIN = require("../../../../assets/textures/grain.png");
+
+/**
+ * Steve becomes the sun (owner, 23 Nov 2026: "the agent turns into the sun"):
+ * where the sunset's sun is in the film's frame (720 × 1280, both cuts'
+ * first frames, measured on the brightest pixels), drawn COVER like the film.
+ * The seal opens with him already there, on the bare ground; the sunset
+ * fades up around him and he fades into its sun, so the sun that sets is him.
+ */
+const FILM = { w: 720, h: 1280, sunX: 365, sunY: 573, sunD: 148 };
+const STEVE = { fadeFrom: 0.7, fadeTo: 1 };
 
 /**
  * The screen goes dark with the sun (owner, 19 Nov 2026: "the darkening to
@@ -107,12 +118,13 @@ const ramp = (x: number, a: number, b: number) => {
 
 interface SealProps {
   counter: string;
+  /** Coming from Steve's conversation: he flies into the sun. */
+  steve?: boolean;
   onBack?: () => void;
   name: string;
   setName: (n: string) => void;
   timeValue: number;
   durationDays: number;
-  pledgeValue: number;
   starting: boolean;
   /** Records and starts the pledge, then waits for `ready` before Home. */
   onSeal: (ready: Promise<unknown>) => Promise<boolean>;
@@ -121,7 +133,7 @@ interface SealProps {
 /**
  * The seal (Paper v2.1 B9), always the last step: a poster. The sunset fills
  * the screen, its light flickering; on it, the promise in plain words
- * ("30 min a day. 30 days. or I pay $10.") and a signature line. Tap the line
+ * ("30 min a day. 30 days. On my word.") and a signature line. Tap the line
  * to change the name. Press and hold anywhere for one breath (4 s): the sun
  * sets behind the hill and the screen darkens with it, haptics building,
  * while the user's name writes itself on the line in one hand; let go early
@@ -132,12 +144,12 @@ interface SealProps {
  */
 const Seal: React.FC<SealProps> = ({
   counter,
+  steve = false,
   onBack,
   name,
   setName,
   timeValue,
   durationDays,
-  pledgeValue,
   starting,
   onSeal,
 }) => {
@@ -378,6 +390,15 @@ const Seal: React.FC<SealProps> = ({
     return { opacity: logoIn.value, transform: [{ translateX }, { translateY }, { scale }] as any };
   });
 
+  // Steve is already where the film's sun is (owner, 23 Nov 2026: no flying into it).
+  const k = Math.max(W / FILM.w, H / FILM.h);
+  const sunX = (W - FILM.w * k) / 2 + FILM.sunX * k;
+  const sunY = (H - FILM.h * k) / 2 + FILM.sunY * k;
+  const sunScale = (FILM.sunD * k) / LAYOUT.sunSize;
+  const steveStyle = useAnimatedStyle(() => ({
+    opacity: (1 - ramp(enter.value, STEVE.fadeFrom, STEVE.fadeTo)) * (1 - ramp(progress.value, 0, 0.04)),
+  }));
+
   const promise = timeValue === 0 ? "Apps blocked all day." : `${timeValue} min a day.`;
 
   return (
@@ -389,9 +410,16 @@ const Seal: React.FC<SealProps> = ({
       footerBottom={36}
       // Over the grain, like Home's logo, so it lands looking the same.
       overlay={
-        <Animated.View pointerEvents="none" style={[{ position: "absolute", left: startLeft, top: startTop }, logoStyle]}>
-          <Lockup width={LOGO_MID} />
-        </Animated.View>
+        <>
+          {steve && (
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, steveStyle]}>
+              <Max mode="sun" cx={sunX} cy={sunY} scale={sunScale} awake />
+            </Animated.View>
+          )}
+          <Animated.View pointerEvents="none" style={[{ position: "absolute", left: startLeft, top: startTop }, logoStyle]}>
+            <Lockup width={LOGO_MID} />
+          </Animated.View>
+        </>
       }
       backdrop={
         <>
@@ -442,7 +470,7 @@ const Seal: React.FC<SealProps> = ({
               <Text style={styles.hold}>{tooShort ? "Keep holding to seal" : "Press and hold to seal"}</Text>
             </Animated.View>
             <Text style={styles.legal}>
-              {"Nothing is charged now. Sealing means you agree to the "}
+              {"Sealing means you agree to the "}
               <Text style={styles.link} onPress={() => openLegal("terms")}>
                 Terms
               </Text>{" "}
@@ -474,7 +502,7 @@ const Seal: React.FC<SealProps> = ({
           <View style={styles.promise}>
             <Text style={styles.big}>{`${promise}\n${durationDays} days.`}</Text>
             <Text style={styles.pay}>
-              {pledgeValue > 0 ? `or I pay ${CURRENCY_SYMBOL}${pledgeValue}.` : "On my word alone."}
+              On my word.
             </Text>
           </View>
           {/* Signed, like a contract: the name writes itself as the seal is

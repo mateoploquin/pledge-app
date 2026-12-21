@@ -26,6 +26,19 @@ export type AnalyticsEvent =
   // pledge steps ask for just before the card.
   | "opener_state_viewed"
   | "opener_started"
+  // The coach's opening (src/screens/coach): seen, the dots started, the
+  // first answer (which chip, or "own_words"; never the words themselves).
+  | "coach_viewed"
+  | "coach_take_started"
+  | "coach_when_answered"
+  // Steve's plan on the pledge steps: said yes to (and whether changed first), or opened to change.
+  | "plan_accepted"
+  | "plan_adjust_opened"
+  | "steve_choice"
+  | "steve_message"
+  | "steve_voice_started"
+  | "steve_voice_ended"
+  | "steve_voice_action"
   | "sign_up_completed"
   | "sign_in_completed"
   | "sign_in_failed"

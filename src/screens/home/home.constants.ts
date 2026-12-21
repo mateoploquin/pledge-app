@@ -12,7 +12,6 @@ export const RETRY_TICKS_AFTER_LIMIT = 6;
 
 /** A paid break: this many minutes on the clock, for this many dollars, this many times a day per pledge. */
 export const BREAK_MINUTES = 5;
-export const BREAK_PRICE = 1;
 export const BREAKS_PER_DAY = 3;
 
 /** Default pledge length in days. */

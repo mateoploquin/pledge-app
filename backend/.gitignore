@@ -5,3 +5,10 @@ node_modules/
 .vercel/
 .vercel
 .env*
+
+# Firebase service-account keys (secrets)
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Research spike output and seeds: personal data (docs/spec.md, Research harness)
+research-runs/

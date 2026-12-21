@@ -2,10 +2,8 @@ import React, { useState } from "react";
 import { View, Text, StyleSheet, Alert, Pressable, Modal } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { BlurView } from "expo-blur";
-import { chargePledge } from "../../services/stripe-api";
-import { syncedIdToken } from "../../services/sendPledgeData";
+import { giveUpPledge, syncedIdToken } from "../../services/sendPledgeData";
 import { Pledge } from "../../types";
-import { CURRENCY_SYMBOL } from "../../config";
 import { haptics } from "../../utils/haptics";
 import PillButton from "../ink/pill-button";
 import { glass, type } from "../../theme/tokens";
@@ -14,20 +12,17 @@ interface SurrenderModalProps {
   isVisible: boolean;
   pledge: Pledge;
   onClose: () => void;
-  /** Called only after the pledge was charged successfully. */
+  /** Called once the backend has ended the pledge. */
   onSurrender: () => void;
 }
 
 /**
- * The way out: pay the pledge, unlock the apps. A floating card that rises from
+ * The way out: give up the pledge, unlock the apps. It costs nothing but
+ * your word (no money anywhere since the coach pivot, owner 20 Nov 2026). A floating card that rises from
  * the bottom, in a Modal so the scrim also covers the screen's footer button.
  */
 const SurrenderModal: React.FC<SurrenderModalProps> = ({ isVisible, pledge, onClose, onSurrender }) => {
   const [loading, setLoading] = useState(false);
-  const { pledgeValue } = pledge;
-  // A $0 pledge: giving up costs nothing (the backend just ends it).
-  const paid = pledgeValue > 0;
-
   if (!isVisible) return null;
 
   const handleSurrender = async () => {
@@ -36,17 +31,11 @@ const SurrenderModal: React.FC<SurrenderModalProps> = ({ isVisible, pledge, onCl
     setLoading(true);
     try {
       const idToken = await syncedIdToken(pledge);
-      const result = await chargePledge(idToken, pledge.id);
-      if (result.status !== "succeeded" && result.status !== "processing") {
-        throw new Error(`Payment ${result.status ?? "failed"}`);
-      }
+      await giveUpPledge(pledge.id, idToken);
       onSurrender();
     } catch (error: any) {
       const detail = error?.response?.data?.error ?? error?.message ?? "Unknown error";
-      Alert.alert(
-        paid ? "We couldn't charge your pledge" : "We couldn't end your pledge",
-        paid ? `Your apps stay blocked until the payment goes through.\n\n${detail}` : `Your apps stay blocked. Try again.\n\n${detail}`
-      );
+      Alert.alert("We couldn't end your pledge", `Your apps stay blocked. Try again.\n\n${detail}`);
     } finally {
       setLoading(false);
     }
@@ -66,14 +55,12 @@ const SurrenderModal: React.FC<SurrenderModalProps> = ({ isVisible, pledge, onCl
             Wait.
           </Text>
           <Text style={styles.text}>
-            {paid
-              ? `Unlocking now means giving up this pledge and paying the ${CURRENCY_SYMBOL}${pledgeValue}. You've come this far.`
-              : "Unlocking now means giving up this pledge and breaking your word. You've come this far."}
+            Unlocking now means giving up this pledge and breaking your word. You've come this far.
           </Text>
           <View style={styles.spacer} />
           <PillButton text="No, keep going" tone="primary" onPress={onClose} disabled={loading} />
           <PillButton
-            text={paid ? `Pay ${CURRENCY_SYMBOL}${pledgeValue} and unlock` : "Give up and unlock"}
+            text="Give up and unlock"
             tone="consequential"
             onPress={handleSurrender}
             busy={loading}

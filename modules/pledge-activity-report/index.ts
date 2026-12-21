@@ -6,7 +6,7 @@ import { Platform, StyleProp, View, ViewStyle } from "react-native";
 export type ReportRange = "today" | "yesterday" | "week";
 
 type NativeProps = {
-  context: "totalActivity" | "topApps" | "overview" | "socialCut" | "recovered" | "timeBack";
+  context: "totalActivity" | "topApps" | "overview" | "socialCut" | "recovered" | "timeBack" | "coachTake" | "coachTakePreview";
   startMs: number;
   endMs: number;
   segment: "hourly" | "daily" | "weekly";
@@ -256,4 +256,24 @@ export const TimeBack: React.FC<{
     accentColor,
     style: [{ height }, style],
   });
+};
+
+/**
+ * The coach's first look (Paper 07, "Coach D", beats E8–E11): three dots
+ * spread into last week by the hour, then a life in years, then gather back
+ * into the sun. Plays once, TAKE_MS long, over the whole screen: lay it
+ * over the coach screen with StyleSheet.absoluteFill so its sun and dots sit
+ * where the app's do (LAYOUT in src/screens/coach/coach-take.ts).
+ */
+export const CoachTake: React.FC<{
+  style?: StyleProp<ViewStyle>;
+  /**
+   * The simulator, which can't run the report extension: the app plays the
+   * same SwiftUI take itself (ios/Shared), on a made-up 36-hour week.
+   */
+  preview?: boolean;
+}> = ({ style, preview = false }) => {
+  const interval = useMemo(() => ({ ...rangeToInterval("week"), segment: "hourly" as const }), []);
+  if (!NativeReport) return React.createElement(View, { style });
+  return React.createElement(NativeReport, { context: preview ? "coachTakePreview" : "coachTake", ...interval, style });
 };

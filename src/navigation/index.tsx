@@ -9,10 +9,12 @@ import {
 import HomeScreen from "../screens/home";
 import SplashScreen from "../screens/onboarding";
 import Instructions from "../screens/onboarding/instructions";
+import SteveScreen from "../screens/steve";
+import CoachScreen from "../screens/coach";
 import ChallengeCompleted from "../screens/challenge-completed";
 import PledgeDetail from "../screens/pledge-detail";
 import SelectAppsView from "../screens/select-apps";
-import { AccountScreen, ChargesScreen, DeleteAccountScreen, PastPledgesScreen } from "../screens/account";
+import { AccountScreen, DeleteAccountScreen, PastPledgesScreen } from "../screens/account";
 import { color } from "../theme/tokens";
 
 const Stack = createStackNavigator();
@@ -89,16 +91,29 @@ const AppNavigator = ({ initialRouteName }) => {
       />
       <Stack.Screen name="PledgeDetail" component={PledgeDetail} />
       <Stack.Screen name="Account" component={AccountScreen} />
-      <Stack.Screen name="Charges" component={ChargesScreen} />
       <Stack.Screen name="PastPledges" component={PastPledgesScreen} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} />
       <Stack.Screen name="Splash" component={SplashScreen} />
-      <Stack.Screen name="Instructions" component={Instructions} />
+      <Stack.Screen
+        name="Coach"
+        component={CoachScreen}
+        // From the opener the sun has already flown into place: no crossfade.
+        options={({ route }: any) => ({ ...softFade, ...(route?.params?.fromLogo ? { animationEnabled: false } : {}) })}
+      />
+      <Stack.Screen
+        name="Instructions"
+        component={Instructions}
+        // From Steve's first question the steps go on as his conversation,
+        // with him in the same spot: no crossfade (owner, 23 Nov 2026).
+        options={({ route }: any) => ({ ...softFade, ...(route?.params?.coached ? { animationEnabled: false } : {}) })}
+      />
       <Stack.Screen
         name="ChallengeCompleted"
         component={ChallengeCompleted}
         options={{ ...softFade, gestureEnabled: false }}
       />
+      {/* Talking to Steve, from Home's bar (Paper Coach E). */}
+      <Stack.Screen name="Steve" component={SteveScreen} />
       <Stack.Screen name="SelectApps" component={SelectAppsView} options={modalOptions} />
     </Stack.Navigator>
   );

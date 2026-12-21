@@ -48,10 +48,13 @@ const TimeBackFallback: React.FC<{ minutes: number; gap: { marginTop: number } }
   );
 };
 
-/** Step: minutes a day the apps stay open. Zero blocks them for the whole pledge. */
-const SetTimeLimit: React.FC<SetTimeLimitProps> = ({
-  timeValue,
-  setTimeValue,
+/**
+ * What a limit gives back on the chosen apps: the Screen Time view on a
+ * phone, the average-day sentence elsewhere. On the limit step and on
+ * Steve's plan.
+ */
+export const TimeBackPicture: React.FC<{ minutes: number; familyActivitySelection: string | null }> = ({
+  minutes,
   familyActivitySelection,
 }) => {
   // The Screen Time view starts once the step has settled: started during
@@ -70,6 +73,30 @@ const SetTimeLimit: React.FC<SetTimeLimitProps> = ({
   }, []);
   // Less air above the sentence on 667-pt screens (iPhone SE), so it clears the button.
   const gap = { marginTop: useWindowDimensions().height < 700 ? 16 : 40 };
+  return isActivityReportAvailable() && Device.isDevice ? (
+    !reportReady ? (
+      <View style={[styles.report, gap]} />
+    ) : (
+      <TimeBack
+        familyActivitySelection={familyActivitySelection}
+        limitMinutes={minutes}
+        textColor={color.text}
+        mutedColor={color.textSecondary}
+        accentColor={color.solar}
+        style={[styles.report, gap]}
+      />
+    )
+  ) : (
+    <TimeBackFallback minutes={minutes} gap={gap} />
+  );
+};
+
+/** Step: minutes a day the apps stay open. Zero blocks them for the whole pledge. */
+const SetTimeLimit: React.FC<SetTimeLimitProps> = ({
+  timeValue,
+  setTimeValue,
+  familyActivitySelection,
+}) => {
   return (
     <View style={styles.container}>
       {/* One text run, so the unit sits on the number's baseline (see set-pledge). */}
@@ -101,22 +128,7 @@ const SetTimeLimit: React.FC<SetTimeLimitProps> = ({
 
       {/* The choice first, what it gives back under it (owner, 18 Nov 2026:
           make it obvious what to do). */}
-      {isActivityReportAvailable() && Device.isDevice ? (
-        !reportReady ? (
-          <View style={[styles.report, gap]} />
-        ) : (
-          <TimeBack
-            familyActivitySelection={familyActivitySelection}
-            limitMinutes={timeValue}
-            textColor={color.text}
-            mutedColor={color.textSecondary}
-            accentColor={color.solar}
-            style={[styles.report, gap]}
-          />
-        )
-      ) : (
-        <TimeBackFallback minutes={timeValue} gap={gap} />
-      )}
+      <TimeBackPicture minutes={timeValue} familyActivitySelection={familyActivitySelection} />
     </View>
   );
 };

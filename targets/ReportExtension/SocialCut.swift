@@ -2,11 +2,16 @@ import DeviceActivity
 import ManagedSettings
 import SwiftUI
 
+// The scenes only exist in the extension. The views below are also compiled
+// into the app (modules/pledge-activity-report/ios/Shared, PLEDGE_PREVIEW) so
+// the simulator can play the coach's take with made-up numbers.
+#if !PLEDGE_PREVIEW
 extension DeviceActivityReport.Context {
   /// The onboarding mirror (Paper B1): last week's Screen Time told as a
   /// story, from a week to a lifetime.
   static let socialCut = Self("socialCut")
 }
+#endif
 
 /// Apps counted as social media. Bundle IDs, not Apple's "Social" category:
 /// that one files TikTok and YouTube under Entertainment. Messaging apps are
@@ -80,6 +85,7 @@ struct SocialCutModel {
   var style = ReportStyle.load()
 }
 
+#if !PLEDGE_PREVIEW
 struct SocialCutReport: DeviceActivityReportScene {
   let context: DeviceActivityReport.Context = .socialCut
   let content: (SocialCutModel) -> SocialCutView
@@ -104,6 +110,7 @@ struct SocialCutReport: DeviceActivityReportScene {
     return model
   }
 }
+#endif
 
 /// The mirror as a story (owner, 17 Nov 2026: "people need a story"). The
 /// app's title above says "Let's look at your screen time." Then beat by
@@ -116,6 +123,10 @@ struct SocialCutReport: DeviceActivityReportScene {
 /// as AverageStory in screen-time-mirror.tsx.
 struct SocialCutView: View {
   let model: SocialCutModel
+  /// Inside the coach's take (CoachTake.swift, owner 20 Nov 2026): the story
+  /// stops on the whole life, pulled back, with no words; Max gathers the
+  /// squares into the sun and says the years himself.
+  var coach = false
 
   /// The life adds three stops between its phrase and its last words.
   enum Phase: Int, Comparable {
@@ -205,7 +216,10 @@ struct SocialCutView: View {
         }
         .opacity(pileGone ? 0 : 1)
       }
-      if beat == all.count - 1 {
+      // In the coach's take Steve says each beat himself (CoachTake.swift).
+      if coach {
+        EmptyView()
+      } else if beat == all.count - 1 {
         lifeWords(all[beat])
       } else {
         words(all[min(beat, all.count - 1)])
@@ -323,7 +337,8 @@ struct SocialCutView: View {
       // (ease in), so the screen fills over a few seconds and the count races
       // on past what can be shown; then the squares fade away.
       growth = 0
-      if i == 0 { await sleep(0.3) }
+      // The coach's three dots need a second to run into the first squares.
+      if i == 0 { await sleep(coach ? 2.3 : 0.3) }
       if i < last {
         // The week's squares come one by one at a steady beat (an eased count
         // lands most of them in one lump in the middle).
@@ -338,6 +353,8 @@ struct SocialCutView: View {
         // small to see gather into days on the way (owner, 19 Nov 2026: the
         // zoom out matters, but not as mush). A pause, then they fade.
         withAnimation(.timingCurve(0.65, 0, 0.35, 1, duration: 2.4)) { zoom = 1 }
+        // The coach takes it from here: the whole life stays on screen.
+        if coach { return }
         await sleep(2.4 + 1.2)
         withAnimation(.easeInOut(duration: 1.2)) { pileGone = true }
         await sleep(1.2)

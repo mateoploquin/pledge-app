@@ -4,9 +4,21 @@ const fs = require("fs");
 const path = require("path");
 const appJson = require("./app.json");
 
+/**
+ * Each world has its own Firebase project, so its own plist (src/config.ts,
+ * APP_ENV): GoogleService-Info.dev.plist for development, the usual one
+ * otherwise. The dev plist falls back to the production one until it exists.
+ */
+const isDev = process.env.EXPO_PUBLIC_APP_ENV === "development";
+const devPlist = "GoogleService-Info.dev.plist";
+const plistFile = isDev && fs.existsSync(path.join(__dirname, devPlist)) ? devPlist : "GoogleService-Info.plist";
+if (isDev && plistFile !== devPlist) {
+  console.warn(`${devPlist} is missing: this development build signs in with Google against production Firebase.`);
+}
+
 function reversedClientId() {
   try {
-    const plist = fs.readFileSync(path.join(__dirname, "GoogleService-Info.plist"), "utf8");
+    const plist = fs.readFileSync(path.join(__dirname, plistFile), "utf8");
     const match = plist.match(/<key>REVERSED_CLIENT_ID<\/key>\s*<string>([^<]+)<\/string>/);
     return match ? match[1] : null;
   } catch {
@@ -15,7 +27,11 @@ function reversedClientId() {
 }
 
 module.exports = () => {
-  const expo = { ...appJson.expo, plugins: [...appJson.expo.plugins] };
+  const expo = {
+    ...appJson.expo,
+    plugins: [...appJson.expo.plugins],
+    ios: { ...appJson.expo.ios, googleServicesFile: `./${plistFile}` },
+  };
   const scheme = reversedClientId();
   if (scheme) {
     expo.plugins.push(["@react-native-google-signin/google-signin", { iosUrlScheme: scheme }]);

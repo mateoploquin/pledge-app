@@ -1,12 +1,14 @@
 import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { createHash } from "node:crypto";
 import { logger } from "hono/logger";
 import type { DecodedIdToken } from "firebase-admin/auth";
-import { db, devicesRef, firebaseApp, getPledge, getUser, pledgesRef, upsertUser, verifyIdToken, type PledgeRecord } from "./firebase.js";
+import { db, FieldValue, devicesRef, firebaseApp, getPledge, pledgesRef, upsertUser, verifyIdToken, type PledgeRecord , firebaseProjectId, serverEnv} from "./firebase.js";
 import { getAuth } from "firebase-admin/auth";
 import { checkDevices, forfeitActivePledges } from "./forfeit.js";
 import { apnsConfigured } from "./apns.js";
-import { cardSummary, chargeBreak, chargePledge, createPaymentSheetParams, customerIdOf, ensureCustomer, hasPaymentMethod, stripe } from "./stripe.js";
 import { privacyHtml, termsHtml } from "./legal.js";
+import { steveReply, steveVoiceSession } from "./steve.js";
 
 type Env = { Variables: { user: DecodedIdToken } };
 
@@ -19,18 +21,37 @@ app.onError((err, c) => {
   return c.json({ error: err.message ?? "Internal error" }, status);
 });
 
-app.get("/", (c) => c.json({ ok: true, service: "pledge-backend" }));
+// Says which world this server is (dev or prod) and which Firebase project it uses.
+app.get("/", (c) => {
+  let env = "unconfigured", firebaseProject = "none";
+  try {
+    env = serverEnv();
+    firebaseProject = firebaseProjectId();
+  } catch {}
+  return c.json({ ok: true, service: "pledge-backend", env, firebaseProject });
+});
 app.get("/health", (c) => c.json({ ok: true }));
 
 app.get("/terms", (c) => c.html(termsHtml));
 app.get("/privacy", (c) => c.html(privacyHtml));
 
-app.get("/stripe/publishable-key", (c) => {
-  const publishableKey = process.env.STRIPE_PUBLISHABLE_KEY;
-  if (!publishableKey) {
-    return c.json({ error: "STRIPE_PUBLISHABLE_KEY is not configured" }, 500);
+// The landing page's waitlist (web/index.html). Open to anyone, so it takes an
+// email and nothing else, and the same email always lands on the same document.
+app.use("/waitlist", cors({ origin: "*", allowMethods: ["POST"], maxAge: 86400 }));
+app.post("/waitlist", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return c.json({ error: "That email doesn't look right." }, 400);
   }
-  return c.json({ publishableKey });
+  const id = createHash("sha256").update(email).digest("hex").slice(0, 32);
+  try {
+    await db().collection("waitlist").doc(id).create({ email, createdAt: FieldValue.serverTimestamp() });
+  } catch (err) {
+    // 6 = ALREADY_EXISTS: they joined before, which is fine.
+    if ((err as { code?: number }).code !== 6) throw err;
+  }
+  return c.json({ ok: true });
 });
 
 // Everything below requires a Firebase ID token.
@@ -54,33 +75,30 @@ app.use("/heartbeat", async (c, next) => {
   c.set("user", await verifyIdToken(c.req.header("authorization")));
   await next();
 });
-app.use("/stripe/payment-method", async (c, next) => {
-  c.set("user", await verifyIdToken(c.req.header("authorization")));
-  await next();
-});
 app.use("/pledge", async (c, next) => {
-  c.set("user", await verifyIdToken(c.req.header("authorization")));
-  await next();
-});
-app.use("/stripe/payment-sheet", async (c, next) => {
-  c.set("user", await verifyIdToken(c.req.header("authorization")));
-  await next();
-});
-app.use("/stripe/charge", async (c, next) => {
-  c.set("user", await verifyIdToken(c.req.header("authorization")));
-  await next();
-});
-app.use("/stripe/break", async (c, next) => {
-  c.set("user", await verifyIdToken(c.req.header("authorization")));
-  await next();
-});
-app.use("/charges", async (c, next) => {
   c.set("user", await verifyIdToken(c.req.header("authorization")));
   await next();
 });
 app.use("/account", async (c, next) => {
   c.set("user", await verifyIdToken(c.req.header("authorization")));
   await next();
+});
+
+app.use("/steve/*", async (c, next) => {
+  c.set("user", await verifyIdToken(c.req.header("authorization")));
+  await next();
+});
+
+// Steve, the coach, talking (src/steve.ts). The OpenAI key stays on the server.
+app.post("/steve/chat", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  return c.json(await steveReply(c.get("user").uid, body.messages, body.context ?? {}));
+});
+
+// A short-lived key for one live voice conversation with Steve (src/steve.ts).
+app.post("/steve/voice", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  return c.json(await steveVoiceSession(c.get("user").uid, body.context ?? {}));
 });
 
 app.post("/auth/firebase/signup", async (c) => {
@@ -92,22 +110,8 @@ app.post("/auth/firebase/signup", async (c) => {
   return c.json({ uid: user.uid, email: user.email, displayName: user.displayName });
 });
 
-app.post("/stripe/payment-sheet", async (c) => {
-  const decoded = c.get("user");
-  const user = await upsertUser(decoded);
-  const customerId = await ensureCustomer(decoded, user);
-  return c.json(await createPaymentSheetParams(customerId));
-});
-
-app.get("/stripe/payment-method", async (c) => {
-  const user = await getUser(c.get("user").uid);
-  const card = await cardSummary(user);
-  return c.json({ hasCard: !!card || (await hasPaymentMethod(user)), card });
-});
-
-// $0 is a pledge on the user's word alone: no card, no charge (owner, 19 Nov 2026).
-const PLEDGE_MIN = 0;
-const PLEDGE_MAX = 100;
+// No money anywhere (owner, 20 Nov 2026, the coach pivot: App Review
+// rejected money penalties under guideline 3.2.2). A pledge is a promise.
 const TIME_MIN = 0;
 const TIME_MAX = 24 * 60;
 const DURATION_MIN = 1;
@@ -140,7 +144,7 @@ app.post("/device", async (c) => {
 
 /**
  * The app reports in whenever it runs. Losing Screen Time access while a
- * pledge is active forfeits it under the terms.
+ * pledge is active ends it (forfeited; nothing is charged).
  */
 app.post("/heartbeat", async (c) => {
   const decoded = c.get("user");
@@ -156,7 +160,7 @@ app.post("/heartbeat", async (c) => {
   return c.json({ ok: true, forfeited, active: activeSnap.docs.map((d) => d.id) });
 });
 
-/** Vercel cron: ping every device with an active pledge; forfeit deleted ones. */
+/** Vercel cron: ping every device with an active pledge; end the pledges of deleted ones. */
 app.get("/cron/check-devices", async (c) => {
   const secret = process.env.CRON_SECRET;
   if (!secret || c.req.header("authorization") !== `Bearer ${secret}`) {
@@ -175,7 +179,7 @@ const PURPOSE_MAX = 280;
 app.post("/pledge", async (c) => {
   const decoded = c.get("user");
   const body = await c.req.json().catch(() => ({}));
-  const pledgeValue = Number(body.pledgeValue);
+  // Older app builds still send pledgeValue; it is ignored.
   const timeValue = Number(body.timeValue);
   // Older app builds send no duration; they run for 30 days.
   const durationDays = body.durationDays === undefined ? 30 : Number(body.durationDays);
@@ -185,9 +189,6 @@ app.post("/pledge", async (c) => {
   // What the time is for, in the user's words; optional, kept with the pledge.
   const purpose = typeof body.purpose === "string" ? body.purpose.trim() : "";
   if (purpose.length > PURPOSE_MAX) return c.json({ error: `purpose must be at most ${PURPOSE_MAX} characters` }, 400);
-  if (!Number.isFinite(pledgeValue) || pledgeValue < PLEDGE_MIN || pledgeValue > PLEDGE_MAX) {
-    return c.json({ error: `pledgeValue must be between ${PLEDGE_MIN} and ${PLEDGE_MAX}` }, 400);
-  }
   if (!Number.isFinite(timeValue) || timeValue < TIME_MIN || timeValue > TIME_MAX) {
     return c.json({ error: `timeValue must be between ${TIME_MIN} and ${TIME_MAX} minutes` }, 400);
   }
@@ -205,7 +206,6 @@ app.post("/pledge", async (c) => {
     return c.json({ error: "startedAt must be a past ISO date" }, 400);
   }
   const record = {
-    pledgeValue,
     timeValue,
     durationDays,
     status: "active" as const,
@@ -227,57 +227,12 @@ app.get("/pledges", async (c) => {
   return c.json({ pledges });
 });
 
-/** Money actually taken (Account, "Charges"): pledges given up or forfeited, and paid breaks. Newest first. */
-app.get("/charges", async (c) => {
-  const snap = await db().collection("users").doc(c.get("user").uid).collection("charges").get();
-  const charges = snap.docs
-    .map((d) => ({ id: d.id, ...d.data() }) as Record<string, any>)
-    .filter((ch) => ch.status === "succeeded" || ch.status === "processing")
-    .map((ch) => ({
-      id: ch.id,
-      kind: ch.kind === "break" ? "break" : "pledge",
-      amount: ch.amount,
-      currency: ch.currency,
-      pledgeId: ch.pledgeId,
-      createdAt: ch.createdAt,
-    }))
-    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
-  return c.json({ charges });
-});
-
 /**
- * Deletes the account (Apple requires it in the app). Running pledges are
- * charged first, the same as giving up, and only with ?charge=1: without it
- * the answer is 409 with what would be charged, so the app can say so. Then
- * the Stripe customer, every Firestore record and the Firebase user go.
+ * Deletes the account (Apple requires it in the app): every Firestore record
+ * of the user, then the Firebase user. Running pledges simply end with it.
  */
 app.delete("/account", async (c) => {
   const uid = c.get("user").uid;
-  const user = await getUser(uid);
-  const active = (await pledgesRef(uid).where("status", "==", "active").get()).docs.map(
-    (d) => ({ id: d.id, ...d.data() }) as PledgeRecord
-  );
-  if (active.length > 0) {
-    const total = active.reduce((sum, p) => sum + p.pledgeValue, 0);
-    // $0 pledges just end with the account; only money needs the go-ahead.
-    if (total > 0 && c.req.query("charge") !== "1") {
-      return c.json({ error: "Running pledges must be paid first", activePledges: active.length, total }, 409);
-    }
-    if (!user) return c.json({ error: "Unknown user" }, 404);
-    for (const pledge of active) {
-      const outcome = await chargePledge(user, pledge);
-      if (outcome.status !== "succeeded" && outcome.status !== "processing") {
-        return c.json({ error: `Payment ${outcome.status}; the account was not deleted` }, 402);
-      }
-    }
-  }
-  if (customerIdOf(user)) {
-    try {
-      await stripe().customers.del(customerIdOf(user)!);
-    } catch (err: any) {
-      if (err?.code !== "resource_missing") throw err;
-    }
-  }
   await db().recursiveDelete(db().collection("users").doc(uid));
   await getAuth(firebaseApp()).deleteUser(uid);
   return c.json({ deleted: true });
@@ -295,45 +250,49 @@ app.post("/pledge/:id/complete", async (c) => {
   return c.json({ id: pledge.id, status: pledge.status === "active" ? "completed" : pledge.status });
 });
 
-app.post("/stripe/charge", async (c) => {
+/** Giving up: the pledge ends early and the apps unlock. Costs nothing. */
+app.post("/pledge/:id/give-up", async (c) => {
   const uid = c.get("user").uid;
-  const body = await c.req.json().catch(() => ({}));
-  const user = await getUser(uid);
-  if (!user) return c.json({ error: "Unknown user" }, 404);
-  if (typeof body.pledgeId !== "string") return c.json({ error: "pledgeId is required" }, 400);
-  const pledge = await getPledge(uid, body.pledgeId);
+  const pledge = await getPledge(uid, c.req.param("id"));
   if (!pledge) return c.json({ error: "No such pledge" }, 404);
-  const outcome = await chargePledge(user, pledge);
-  const httpStatus = outcome.status === "succeeded" || outcome.status === "processing" ? 200 : 402;
-  return c.json(outcome, httpStatus);
+  if (pledge.status === "active") {
+    await pledgesRef(uid)
+      .doc(pledge.id)
+      .set({ status: "given_up", givenUpAt: new Date().toISOString() }, { merge: true });
+  }
+  return c.json({ id: pledge.id, status: pledge.status === "active" ? "given_up" : pledge.status });
 });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const BREAKS_PER_DAY = 3;
 
 /**
- * A paid 5-minute break: $1, up to three a day per pledge, the pledge keeps
+ * A free 5-minute break, up to three a day per pledge; the pledge keeps
  * running. `day` is the phone's local date, so "a day" matches what the user
- * sees; it must be within a day of the server's clock.
+ * sees; it must be within a day of the server's clock. Each break is kept
+ * in users/{uid}/pledges/{id}/breaks.
  */
-app.post("/stripe/break", async (c) => {
+app.post("/pledge/:id/break", async (c) => {
   const uid = c.get("user").uid;
   const body = await c.req.json().catch(() => ({}));
-  const user = await getUser(uid);
-  if (!user) return c.json({ error: "Unknown user" }, 404);
-  if (typeof body.pledgeId !== "string") return c.json({ error: "pledgeId is required" }, 400);
   const day = typeof body.day === "string" ? body.day : "";
   const dayMs = Date.parse(`${day}T12:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(dayMs) || Math.abs(dayMs - Date.now()) > 1.5 * DAY_MS) {
     return c.json({ error: "day must be today's date as YYYY-MM-DD" }, 400);
   }
-  // A $0 pledge has no paid breaks: giving it up costs less than a break.
-  const pledge = await getPledge(uid, body.pledgeId);
-  if (pledge && !(pledge.pledgeValue > 0)) {
-    return c.json({ error: "Breaks are only for pledges with money on them" }, 400);
-  }
-  const outcome = await chargeBreak(user, body.pledgeId, day);
-  const httpStatus = outcome.status === "succeeded" || outcome.status === "processing" ? 200 : 402;
-  return c.json(outcome, httpStatus);
+  const pledge = await getPledge(uid, c.req.param("id"));
+  if (!pledge) return c.json({ error: "No such pledge" }, 404);
+  if (pledge.status !== "active") return c.json({ error: "This pledge is not running" }, 409);
+
+  const breaks = pledgesRef(uid).doc(pledge.id).collection("breaks");
+  const result = await db().runTransaction(async (tx) => {
+    const today = await tx.get(breaks.where("day", "==", day));
+    if (today.size >= BREAKS_PER_DAY) return { used: today.size, ok: false };
+    tx.create(breaks.doc(), { day, createdAt: new Date().toISOString() });
+    return { used: today.size + 1, ok: true };
+  });
+  if (!result.ok) return c.json({ error: "No breaks left today", used: BREAKS_PER_DAY, left: 0 }, 429);
+  return c.json({ ok: true, used: result.used, left: BREAKS_PER_DAY - result.used });
 });
 
 export default app;

@@ -44,6 +44,9 @@ final class PledgeActivityReportView: ExpoView {
   /// moving the slider never restarts the report.
   var limitMinutes: Int = -1
 
+  /// The simulator preview's made-up week: 36 hours (5h 9m a day).
+  private static let previewWeekSeconds: TimeInterval = 36 * 3600
+
   private static let appGroup =
     Bundle.main.object(forInfoDictionaryKey: "REACT_NATIVE_DEVICE_ACTIVITY_APP_GROUP") as? String
 
@@ -168,10 +171,17 @@ final class PledgeActivityReportView: ExpoView {
     publishStyle()
 
     generation += 1
-    let root = AnyView(
-      DeviceActivityReport(DeviceActivityReport.Context(context), filter: filter)
-        .id(generation)
-        .frame(maxWidth: .infinity, maxHeight: .infinity))
+    // The simulator can't run the report extension: there the coach's take
+    // plays from the same SwiftUI code (Shared/), on made-up numbers.
+    let root = context == "coachTakePreview"
+      ? AnyView(
+        CoachTakeView(model: CoachTakeModel(total: Self.previewWeekSeconds))
+          .id(generation)
+          .frame(maxWidth: .infinity, maxHeight: .infinity))
+      : AnyView(
+        DeviceActivityReport(DeviceActivityReport.Context(context), filter: filter)
+          .id(generation)
+          .frame(maxWidth: .infinity, maxHeight: .infinity))
 
     if let host {
       host.rootView = root

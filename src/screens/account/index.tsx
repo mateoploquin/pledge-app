@@ -11,17 +11,7 @@ import Callout from "../../components/ink/callout";
 import PressableScale from "../../components/buttons/pressable-scale";
 import { openLegal } from "../../services/legal";
 import { loadPledges } from "../../services/pledges";
-import {
-  Card,
-  Charge,
-  PastPledge,
-  deleteAccount,
-  fetchAllPledges,
-  fetchCard,
-  fetchCharges,
-  signOut,
-} from "../../services/account-api";
-import { CURRENCY_SYMBOL } from "../../config";
+import { PastPledge, deleteAccount, fetchAllPledges, signOut } from "../../services/account-api";
 import { track } from "../../services/analytics";
 import { color, fonts, radius, type } from "../../theme/tokens";
 
@@ -49,9 +39,6 @@ const openHelp = async () => {
 
 const day = (iso?: string) =>
   iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
-const money = (cents: number) => `${CURRENCY_SYMBOL}${(cents / 100).toFixed(2)}`;
-const cardLabel = (c: Card | null | undefined) =>
-  c === undefined ? "" : c ? `${c.brand[0].toUpperCase()}${c.brand.slice(1)} ${c.last4}` : "None";
 
 const Row: React.FC<{ label: string; value?: string; onPress?: () => void; first?: boolean }> = ({
   label,
@@ -81,16 +68,12 @@ const Sheet: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 export const AccountScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const [card, setCard] = useState<Card | null | undefined>(undefined);
-  const [charges, setCharges] = useState<Charge[] | null>(null);
   const [past, setPast] = useState<PastPledge[] | null>(null);
   const [running, setRunning] = useState(0);
   const insets = useSafeAreaInsets();
 
   useFocusEffect(
     useCallback(() => {
-      fetchCard().then(setCard).catch(() => setCard(null));
-      fetchCharges().then(setCharges).catch(() => setCharges([]));
       fetchAllPledges()
         .then((all) => setPast(all.filter((p) => p.status !== "active")))
         .catch(() => setPast([]));
@@ -132,13 +115,8 @@ export const AccountScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
       <ScrollView contentContainerStyle={[styles.scroll, styles.fill, styles.flush]} showsVerticalScrollIndicator={false}>
         <Line size="heading" text="Account" style={styles.title} />
         <Sheet>
-          <Row first label="Payment method" value={cardLabel(card)} />
           <Row
-            label="Charges"
-            value={charges ? String(charges.length) : ""}
-            onPress={() => navigation.navigate("Charges", { charges })}
-          />
-          <Row
+            first
             label="Past pledges"
             value={past ? String(past.length) : ""}
             onPress={() => navigation.navigate("PastPledges", { past })}
@@ -161,41 +139,12 @@ export const AccountScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
   );
 };
 
-export const ChargesScreen: React.FC<{ navigation: any; route: any }> = ({ navigation, route }) => {
-  const [charges, setCharges] = useState<Charge[] | null>(route.params?.charges ?? null);
-  useEffect(() => {
-    fetchCharges().then(setCharges).catch(() => {});
-  }, []);
-  return (
-    <InkScreen onBack={() => navigation.goBack()} backLabel="Account" topRight={<Caption>Account</Caption>}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Line size="heading" text="Charges" style={styles.title} />
-        {charges === null ? (
-          <ActivityIndicator color={color.text} />
-        ) : charges.length === 0 ? (
-          <Text style={styles.body}>No charges. Keeping your word costs nothing.</Text>
-        ) : (
-          <Sheet>
-            {charges.map((c, i) => (
-              <View key={c.id} style={[styles.row, styles.rowTwoLine, i > 0 && styles.rowRule]}>
-                <View style={styles.rowText}>
-                  <Text style={styles.rowLabel}>{c.kind === "break" ? "5-minute break" : "Pledge given up"}</Text>
-                  <Text style={styles.rowSub}>{day(c.createdAt)}</Text>
-                </View>
-                <Text style={styles.rowStrong}>{money(c.amount)}</Text>
-              </View>
-            ))}
-          </Sheet>
-        )}
-      </ScrollView>
-    </InkScreen>
-  );
-};
-
 const OUTCOME: Record<PastPledge["status"], string> = {
   completed: "Kept",
-  surrendered: "Paid",
-  forfeited: "Paid",
+  given_up: "Given up",
+  // Older pledges, from when giving up cost money.
+  surrendered: "Given up",
+  forfeited: "Ended",
   active: "Running",
 };
 
@@ -220,17 +169,12 @@ export const PastPledgesScreen: React.FC<{ navigation: any; route: any }> = ({ n
               <View key={p.id} style={[styles.row, styles.rowTwoLine, i > 0 && styles.rowRule]}>
                 <View style={styles.rowText}>
                   <Text style={styles.rowLabel}>
-                    {p.durationDays} days, {CURRENCY_SYMBOL}
-                    {p.pledgeValue}
+                    {p.durationDays} days{p.timeValue !== undefined ? `, ${p.timeValue} min a day` : ""}
                   </Text>
-                  <Text style={styles.rowSub}>Ended {day(p.completedAt ?? p.chargedAt ?? p.endsAt)}</Text>
+                  <Text style={styles.rowSub}>Ended {day(p.completedAt ?? p.givenUpAt ?? p.chargedAt ?? p.endsAt)}</Text>
                 </View>
                 <Text style={p.status === "completed" ? styles.outcomeKept : styles.outcomePaid}>
-                  {p.status === "completed"
-                    ? OUTCOME.completed
-                    : p.status !== "active" && !(p.pledgeValue > 0)
-                    ? "Given up"
-                    : `${OUTCOME[p.status]} ${CURRENCY_SYMBOL}${p.pledgeValue}`}
+                  {OUTCOME[p.status] ?? "Ended"}
                 </Text>
               </View>
             ))}
@@ -242,11 +186,11 @@ export const PastPledgesScreen: React.FC<{ navigation: any; route: any }> = ({ n
 };
 
 export const DeleteAccountScreen: React.FC<{ navigation: any }> = ({ navigation }) => {
-  const [stake, setStake] = useState({ count: 0, total: 0 });
+  const [running, setRunning] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     loadPledges()
-      .then((l) => setStake({ count: l.length, total: l.reduce((s, p) => s + p.pledgeValue, 0) }))
+      .then((l) => setRunning(l.length))
       .catch(() => {});
   }, []);
 
@@ -254,8 +198,8 @@ export const DeleteAccountScreen: React.FC<{ navigation: any }> = ({ navigation 
     if (busy) return;
     setBusy(true);
     try {
-      await deleteAccount(stake.total > 0);
-      track("account_deleted", { paid_pledges: stake.count });
+      await deleteAccount();
+      track("account_deleted", { running_pledges: running });
       navigation.reset({ index: 0, routes: [{ name: "Splash" }] });
     } catch (error: any) {
       Alert.alert(
@@ -267,7 +211,6 @@ export const DeleteAccountScreen: React.FC<{ navigation: any }> = ({ navigation 
     }
   };
 
-  const amount = `${CURRENCY_SYMBOL}${stake.total}`;
   return (
     <InkScreen
       onBack={() => navigation.goBack()}
@@ -277,7 +220,7 @@ export const DeleteAccountScreen: React.FC<{ navigation: any }> = ({ navigation 
         <View style={styles.footer}>
           <PillButton text="Keep my account" tone="primary" onPress={() => navigation.goBack()} disabled={busy} />
           <PillButton
-            text={stake.total > 0 ? `Pay ${amount} and delete` : "Delete account"}
+            text="Delete account"
             tone="consequential"
             onPress={onDelete}
             busy={busy}
@@ -287,13 +230,13 @@ export const DeleteAccountScreen: React.FC<{ navigation: any }> = ({ navigation 
     >
       <View style={styles.scroll}>
         <Line size="heading" text="Delete your account?" style={[styles.title, styles.titleTight]} />
-        <Text style={styles.body}>This removes your account, saved card and pledge history. It can't be undone.</Text>
-        {stake.count > 0 && (
+        <Text style={styles.body}>This removes your account and pledge history. It can't be undone.</Text>
+        {running > 0 && (
           <View style={styles.callout}>
             <Callout
             compact
-              title={stake.count === 1 ? "You have 1 pledge running." : `You have ${stake.count} pledges running.`}
-              text={`Deleting your account gives ${stake.count === 1 ? "it" : "them"} up${stake.total > 0 ? `, and your card is charged ${amount} first` : ""}.`}
+              title={running === 1 ? "You have 1 pledge running." : `You have ${running} pledges running.`}
+              text={`Deleting your account gives ${running === 1 ? "it" : "them"} up.`}
             />
           </View>
         )}
@@ -325,7 +268,7 @@ const styles = StyleSheet.create({
     borderColor: color.divider,
     borderRadius: radius.control,
   },
-  // Charges and past pledges: two lines.
+  // Past pledges: two lines.
   rowTwoLine: { paddingVertical: 12 },
   rowRule: {},
   rowText: { flex: 1, gap: 4 },

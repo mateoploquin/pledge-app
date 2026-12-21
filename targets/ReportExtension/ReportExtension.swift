@@ -12,5 +12,6 @@ struct ReportExtension: DeviceActivityReportExtension {
     SocialCutReport { SocialCutView(model: $0) }
     RecoveredReport { RecoveredView(model: $0) }
     TimeBackReport { TimeBackView(model: $0) }
+    CoachTakeReport { CoachTakeView(model: $0) }
   }
 }

@@ -15,7 +15,11 @@ Pod::Spec.new do |s|
 
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',
-    'SWIFT_COMPILATION_MODE' => 'wholemodule'
+    'SWIFT_COMPILATION_MODE' => 'wholemodule',
+    # Shared/ links the report extension's coach take (and the squares story
+    # it plays) into the app, for the simulator preview; the extension-only
+    # scenes in those files are fenced off with this flag.
+    'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => '$(inherited) PLEDGE_PREVIEW'
   }
 
   s.source_files = "**/*.{h,m,swift}"

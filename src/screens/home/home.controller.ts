@@ -13,8 +13,15 @@ import {
   pledgeNames,
   UNLOCK_URL,
 } from "./home.constants";
-import { CURRENCY_SYMBOL } from "../../config";
 import * as Notifications from "expo-notifications";
+import * as Device from "expo-device";
+
+/**
+ * Screen Time schedules only exist on a real phone. In the simulator the
+ * DeviceActivity calls wait forever on a system service that never answers
+ * and freeze the whole app on launch (23 Nov 2026), so they are skipped there.
+ */
+const SCHEDULES = Device.isDevice;
 
 export const UNLOCK_ACTION = "unlock";
 
@@ -93,17 +100,13 @@ export function configureLimitActions(pledge: Pick<Pledge, "id" | "timeValue">) 
 
 /**
  * Shield shown on top of an app blocked by this pledge. The secondary button
- * posts a notification that opens Pledge on the pay dialog for this pledge.
+ * posts a notification that opens Pledge on the give-up sheet for this
+ * pledge. Unlocking costs nothing but the word (coach pivot, 20 Nov 2026).
  */
-export function shieldPayload(pledge: Pick<Pledge, "id" | "pledgeValue">): [any, any] {
-  const { pledgeValue } = pledge;
-  // A $0 pledge (owner, 19 Nov 2026): unlocking costs nothing but the word.
-  const paid = pledgeValue > 0;
+export function shieldPayload(pledge: Pick<Pledge, "id">): [any, any] {
   const configuration = {
     title: "That's enough for today.",
-    subtitle: paid
-      ? `You hit your limit. Unlocking costs your ${CURRENCY_SYMBOL}${pledgeValue} pledge.`
-      : "You hit your limit. Unlocking breaks your word.",
+    subtitle: "You hit your limit. Unlocking breaks your word.",
     // iOS blends the colour with the blur material; the dark material keeps
     // it ink. The SF Symbol icon stays system-tinted (the library ignores iconTint).
     backgroundColor: ink,
@@ -114,7 +117,7 @@ export function shieldPayload(pledge: Pick<Pledge, "id" | "pledgeValue">): [any,
     primaryButtonLabel: "Keep my word",
     primaryButtonBackgroundColor: cream,
     primaryButtonLabelColor: espresso,
-    secondaryButtonLabel: paid ? `Unlock for ${CURRENCY_SYMBOL}${pledgeValue}` : "Give up and unlock",
+    secondaryButtonLabel: "Give up and unlock",
     secondaryButtonLabelColor: creamMuted,
   };
   // Shield extensions are not allowed to launch other apps, so the unlock
@@ -126,9 +129,7 @@ export function shieldPayload(pledge: Pick<Pledge, "id" | "pledgeValue">): [any,
       behavior: "close",
       payload: {
         title: "Unlock your apps?",
-        body: paid
-          ? `Tap to open Pledge and pay your ${CURRENCY_SYMBOL}${pledgeValue} pledge to unlock.`
-          : "Tap to open Pledge and give up your pledge to unlock.",
+        body: "Tap to open Pledge and give up your pledge to unlock.",
         sound: "default",
         interruptionLevel: "timeSensitive",
         identifier: `pledge-unlock-${pledge.id}`,
@@ -145,7 +146,7 @@ export function shieldPayload(pledge: Pick<Pledge, "id" | "pledgeValue">): [any,
  * action in the monitor extension) and under its selection id (what the shield
  * extensions look up for an app in that selection).
  */
-export function configureShield(pledge: Pick<Pledge, "id" | "pledgeValue">) {
+export function configureShield(pledge: Pick<Pledge, "id">) {
   const [configuration, actions] = shieldPayload(pledge);
   const { shieldId, selectionId } = pledgeNames(pledge.id);
   const stamp = { shieldId, updatedAt: new Date().toISOString() };
@@ -174,6 +175,7 @@ export async function startPledgeMonitoring(
   pledge: Pledge,
   options: { fresh?: boolean } = {}
 ) {
+  if (!SCHEDULES) return;
   const token = pledge.selectionEvent?.familyActivitySelection;
   if (!token) {
     throw new Error("No apps selected for this pledge");
@@ -249,6 +251,7 @@ export async function startPledgeMonitoring(
 }
 
 export function isPledgeMonitoring(id: string): boolean {
+  if (!SCHEDULES) return true;
   try {
     return DeviceActivity.getActivities().includes(pledgeNames(id).activityName);
   } catch {
@@ -260,7 +263,7 @@ export function isPledgeMonitoring(id: string): boolean {
 export function stopPledgeMonitoring(id: string) {
   const { activityName, selectionId, breakActivityName } = pledgeNames(id);
   try {
-    DeviceActivity.stopMonitoring([activityName, breakActivityName]);
+    if (SCHEDULES) DeviceActivity.stopMonitoring([activityName, breakActivityName]);
     DeviceActivity.cleanUpAfterActivity(activityName);
     DeviceActivity.cleanUpAfterActivity(breakActivityName);
   } finally {
@@ -327,14 +330,14 @@ export async function startBreak(pledge: Pledge, startedAt = new Date()) {
   const start = new Date(end.getTime() - MIN_SCHEDULE_MINUTES * 60 * 1000);
 
   try {
-    DeviceActivity.stopMonitoring([breakActivityName]);
+    if (SCHEDULES) DeviceActivity.stopMonitoring([breakActivityName]);
   } catch {}
   DeviceActivity.cleanUpAfterActivity(breakActivityName);
 
   // A break running past midnight needs no re-block: the daily reset unblocks
   // the apps at midnight anyway, and blocking after it would cut into the new
   // day's allowance.
-  if (localDay(end) === localDay(startedAt)) {
+  if (SCHEDULES && localDay(end) === localDay(startedAt)) {
     DeviceActivity.configureActions({
       activityName: breakActivityName,
       callbackName: "intervalDidEnd",
@@ -351,6 +354,7 @@ export async function startBreak(pledge: Pledge, startedAt = new Date()) {
 
 /** Removes the schedule and blocks left by the single-pledge version of the app. */
 export function stopLegacyMonitoring() {
+  if (!SCHEDULES) return;
   try {
     if (DeviceActivity.getActivities().includes(LEGACY_ACTIVITY_NAME)) {
       DeviceActivity.stopMonitoring([LEGACY_ACTIVITY_NAME]);

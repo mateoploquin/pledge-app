@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute } from "@react-navigation/native";
 import {
   AuthorizationStatusType,
 } from "react-native-device-activity/build/ReactNativeDeviceActivity.types";
@@ -12,13 +12,13 @@ import { CHALLENGE_DURATION } from "../home/home.constants";
 import { haptics } from "../../utils/haptics";
 import { addPledge, loadPledges, markTermsAccepted, newPledgeId } from "../../services/pledges";
 import { sendPledgeData } from "../../services/sendPledgeData";
-import { fetchHasCard } from "../../services/stripe-api";
 import { onAuthStateChanged, User } from "firebase/auth";
 import { auth } from "../../firebaseConfig";
 import { registerDevice } from "../../services/devices";
 import { track } from "../../services/analytics";
+import { recommend } from "../coach/recommend";
 
-export type StepName = "mirror" | "apps" | "purpose" | "limit" | "duration" | "amount" | "signin" | "card" | "seal";
+export type StepName = "mirror" | "apps" | "purpose" | "plan" | "limit" | "duration" | "signin" | "seal";
 
 /** What the time is for: any of these, one tap each. */
 export const REASONS = ["Sleep", "Focus", "People", "Presence"] as const;
@@ -31,19 +31,25 @@ const firstName = (displayName?: string | null) => (displayName ?? "").trim().sp
  * The state of making a pledge: which steps apply, what's been chosen, when
  * Continue is allowed, and starting the pledge. The start order matters:
  * backend, then Screen Time schedule, then local storage, then Home. Steps
- * must mount one at a time, because the mirror and card steps act on mount.
- * No account is needed until the pledge is about to cost something: sign-in
- * and the card come after the amount, only when needed (owner, 10 Nov 2026).
+ * must mount one at a time, because the mirror step acts on mount.
+ * No account is needed until the very end: sign-in comes just before the
+ * seal, only when nobody is signed in. No money anywhere (coach pivot,
+ * owner 20 Nov 2026: App Review rejected money penalties under 3.2.2).
  * The seal is always last (owner, 16 Nov 2026), so holding it really starts
  * the pledge and the name on it comes from the account.
  */
 export const usePledgeWizard = () => {
   const navigation = useNavigation<any>();
+  // Coming from the coach (src/screens/coach), the week has been shown: no mirror.
+  const params = useRoute<any>().params;
+  // `talk`: Steve's conversation started from Home (a crossfade in, unlike `coached`).
+  const coached = !!params?.coached || !!params?.talk;
+  // The coach's first question, answered (chip or own words): Steve's plan uses it.
+  const when: string | undefined = params?.when;
 
   const [selectionEvent, setSelectionEvent] = useState<SelectionInfo>();
   const [timeValue, setTimeValue] = useState(30);
   const [durationDays, setDurationDays] = useState(CHALLENGE_DURATION);
-  const [pledgeValue, setPledgeValue] = useState(10);
   // What the time is for: optional, several allowed (owner, 18 Nov 2026), in
   // the order tapped; saved with the pledge as "Sleep, People". No text box
   // (owner, 17 Nov 2026: the keyboard covered the picks).
@@ -60,34 +66,31 @@ export const usePledgeWizard = () => {
   const [mirrorTold, setMirrorTold] = useState(false);
   const onMirrorStoryEnd = useCallback(() => setMirrorTold(true), []);
 
-  const [hasCard, setHasCard] = useState(false);
-  // "ready" once someone is signed in and we know whether they have a card.
-  // Both land together, so the card step never mounts (and opens Stripe)
-  // for someone who already has one.
+  // "ready" once someone is signed in.
   const [account, setAccount] = useState<"unknown" | "signedOut" | "ready">("unknown");
   // The mirror step is for the first pledge only; after that Home shows the number.
   const [firstPledge, setFirstPledge] = useState(true);
 
-  const [paymentSetupComplete, setPaymentSetupComplete] = useState(false);
   const [starting, setStarting] = useState(false);
+  // The user chose to change Steve's plan: the limit and length steps follow it.
+  const [adjusting, setAdjusting] = useState(false);
 
   const steps = useMemo<StepName[]>(
     () => [
-      ...(firstPledge && isActivityReportAvailable() ? (["mirror"] as StepName[]) : []),
+      ...(firstPledge && !coached && isActivityReportAvailable() ? (["mirror"] as StepName[]) : []),
       // Straight after the mirror: the time it showed, then what it's for
       // (owner, 17 Nov 2026), then which apps take it.
       "purpose",
       "apps",
-      "limit",
-      "duration",
-      "amount",
+      // Steve proposes the limit and length (owner, 21 Nov 2026); the two
+      // steps to set them by hand come only when the user wants to change it.
+      "plan",
+      ...(adjusting ? (["limit", "duration"] as StepName[]) : []),
       ...(account === "ready" ? [] : (["signin"] as StepName[])),
-      // A $0 pledge needs no card (owner, 19 Nov 2026).
-      ...(hasCard || pledgeValue <= 0 ? [] : (["card"] as StepName[])),
       // Replaces Review and the terms checkbox: holding it agrees and starts.
       "seal",
     ],
-    [firstPledge, account, hasCard, pledgeValue]
+    [firstPledge, coached, account, adjusting]
   );
   const [index, setIndex] = useState(0);
   const step = steps[Math.min(index, steps.length - 1)];
@@ -112,17 +115,9 @@ export const usePledgeWizard = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Learns whether the signed-in user has a card, then marks the account ready. */
-  const refreshAccount = async (user: User): Promise<boolean> => {
-    let card = false;
-    try {
-      card = await fetchHasCard(await user.getIdToken());
-    } catch (e) {
-      console.warn("Could not check for a saved card:", e);
-    }
-    setHasCard(card);
+  /** Marks the account ready: the sign-in step drops out. */
+  const refreshAccount = async (_user: User) => {
     setAccount("ready");
-    return card;
   };
 
   /** Records the pledge, registers its Screen Time schedule and opens Home. */
@@ -140,7 +135,6 @@ export const usePledgeWizard = () => {
     const pledge: Pledge = {
       id: newPledgeId(),
       selectionEvent,
-      pledgeValue,
       timeValue,
       durationDays,
       startedAt: new Date().toISOString(),
@@ -152,7 +146,7 @@ export const usePledgeWizard = () => {
       const user = auth.currentUser;
       if (!user) throw new Error("You are signed out. Sign in again to start a pledge.");
       await sendPledgeData(
-        { id: pledge.id, pledgeValue, timeValue, durationDays, purpose: pledge.purpose },
+        { id: pledge.id, timeValue, durationDays, purpose: pledge.purpose },
         await user.getIdToken()
       );
       await startPledgeMonitoring(pledge, { fresh: true });
@@ -164,7 +158,6 @@ export const usePledgeWizard = () => {
       track("pledge_started", {
         limit_minutes: timeValue,
         duration_days: durationDays,
-        pledge_value: pledgeValue,
         first_pledge: firstPledge,
         has_purpose: !!pledge.purpose,
       });
@@ -186,12 +179,9 @@ export const usePledgeWizard = () => {
     } finally {
       setStarting(false);
     }
-  }, [starting, selectionEvent, pledgeValue, timeValue, durationDays, purpose, firstPledge, navigation]);
+  }, [starting, selectionEvent, timeValue, durationDays, purpose, firstPledge, navigation]);
 
-  /**
-   * Signed in on the sign-in step. The steps drop "signin", so the same
-   * index now points at the card step, or at the seal when a card is on file.
-   */
+  /** Signed in on the sign-in step: it drops out, so the same index is the seal. */
   const onSignedIn = async () => {
     const user = auth.currentUser;
     if (!user) return;
@@ -199,13 +189,31 @@ export const usePledgeWizard = () => {
     await refreshAccount(user);
   };
 
-  /** Card saved: the card step drops out and the same index is the seal. */
-  const onCardSaved = () => {
-    setPaymentSetupComplete(true);
-    setHasCard(true);
+  const isLast = index >= steps.length - 1;
+
+  // Steve's plan from what he was told: when it gets them, what it's for.
+  const recommendation = useMemo(() => recommend(when, reasons), [when, reasons]);
+  // Arriving on the plan, it shows his numbers; changed by hand, it keeps yours.
+  useEffect(() => {
+    if (step !== "plan" || adjusting) return;
+    setTimeValue(recommendation.limit);
+    setDurationDays(recommendation.days);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  /** "Sounds good": on to the end, with the plan as shown. */
+  const acceptPlan = () => {
+    track("plan_accepted", { limit_minutes: timeValue, duration_days: durationDays, adjusted: adjusting });
+    setAdjusting(false);
+    setIndex(index + 1);
   };
 
-  const isLast = index >= steps.length - 1;
+  /** "Let me change it": the limit and length steps, filled with Steve's numbers. */
+  const adjustPlan = () => {
+    track("plan_adjust_opened");
+    setAdjusting(true);
+    setIndex(index + 1);
+  };
 
   const onContinue = async () => {
     // Only which reason goes to analytics.
@@ -232,8 +240,7 @@ export const usePledgeWizard = () => {
     starting ||
     (step === "mirror" && (authorizationStatus !== AuthorizationStatus.approved || !mirrorTold)) ||
     (step === "apps" && !selectionEvent?.familyActivitySelection) ||
-    step === "signin" ||
-    (step === "card" && !paymentSetupComplete);
+    step === "signin";
 
   const canLeave = index > 0 || navigation.canGoBack();
 
@@ -244,6 +251,12 @@ export const usePledgeWizard = () => {
     index,
     setIndex,
     isLast,
+    recommendation,
+    adjusting,
+    coached,
+    when,
+    acceptPlan,
+    adjustPlan,
     canLeave,
     continueDisabled,
     onMirrorStoryEnd,
@@ -257,19 +270,13 @@ export const usePledgeWizard = () => {
     setTimeValue,
     durationDays,
     setDurationDays,
-    pledgeValue,
-    setPledgeValue,
     purpose,
     reasons,
     toggleReason,
     name,
     setName,
-    onCardSaved,
     authorizationStatus,
     setAuthorizationStatus,
-    paymentSetupComplete,
-    setPaymentSetupComplete,
-    hasCard,
     signedIn: account === "ready",
     onSignedIn,
   };

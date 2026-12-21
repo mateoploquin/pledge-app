@@ -16,6 +16,10 @@
       "distribution": "internal",
       "ios": {
         "resourceClass": "m-medium"
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "EXPO_PUBLIC_API_URL": "https://pledge-backend-dev.vercel.app"
       }
     },
     "preview": {
@@ -25,6 +29,7 @@
         "resourceClass": "m-medium"
       },
       "env": {
+        "EXPO_PUBLIC_APP_ENV": "production",
         "EXPO_PUBLIC_API_URL": "https://pledge-backend-weld.vercel.app"
       }
     },
@@ -35,6 +40,7 @@
         "resourceClass": "m-medium"
       },
       "env": {
+        "EXPO_PUBLIC_APP_ENV": "production",
         "EXPO_PUBLIC_API_URL": "https://pledge-backend-weld.vercel.app"
       },
       "autoIncrement": true

@@ -1,32 +1,18 @@
-import { db, devicesRef, getUser, pledgesRef, type DeviceRecord, type ForfeitReason, type PledgeRecord } from "./firebase.js";
-import { chargePledge } from "./stripe.js";
+import { db, devicesRef, pledgesRef, type DeviceRecord, type ForfeitReason } from "./firebase.js";
 import { sendSilentPush } from "./apns.js";
 
 /**
- * Forfeits every active pledge of a user: charges each one and marks it.
- * A failed charge leaves the pledge active with the error recorded, so the
- * next run (or the next heartbeat) tries again.
+ * Ends every active pledge of a user (the app was deleted or Screen Time
+ * access was turned off): marks each one forfeited with the reason. Nothing
+ * is charged; there is no money in Pledge (owner, 20 Nov 2026).
  */
 export async function forfeitActivePledges(uid: string, reason: ForfeitReason): Promise<string[]> {
-  const user = await getUser(uid);
-  if (!user) return [];
   const snap = await pledgesRef(uid).where("status", "==", "active").get();
-  const forfeited: string[] = [];
-  for (const doc of snap.docs) {
-    const pledge = { id: doc.id, ...doc.data() } as PledgeRecord;
-    try {
-      const outcome = await chargePledge(user, pledge, { status: "forfeited", reason });
-      if (outcome.status === "succeeded" || outcome.status === "processing") {
-        forfeited.push(pledge.id);
-      } else {
-        await doc.ref.set({ chargeError: outcome.status, forfeitReason: reason }, { merge: true });
-      }
-    } catch (e: any) {
-      console.error(`Forfeit charge failed for ${uid}/${pledge.id}:`, e?.message);
-      await doc.ref.set({ chargeError: e?.message ?? "error", forfeitReason: reason }, { merge: true });
-    }
-  }
-  return forfeited;
+  const now = new Date().toISOString();
+  await Promise.all(
+    snap.docs.map((doc) => doc.ref.set({ status: "forfeited", forfeitedAt: now, forfeitReason: reason }, { merge: true }))
+  );
+  return snap.docs.map((d) => d.id);
 }
 
 /**
@@ -65,7 +51,7 @@ export type DeviceCheckReport = {
 /**
  * Daily job. For every user with an active pledge, pings each registered
  * device. When Apple reports every device of that user as unregistered, the
- * app was deleted, and the user's pledges are forfeited.
+ * app was deleted, and the user's running pledges end (forfeited).
  */
 export async function checkDevices(): Promise<DeviceCheckReport> {
   const report: DeviceCheckReport = {

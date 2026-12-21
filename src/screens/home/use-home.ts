@@ -17,7 +17,6 @@ import {
   stopPledgeMonitoring,
 } from "./home.controller";
 import { Interfaces } from "./home.interfaces";
-import { CURRENCY_SYMBOL } from "../../config";
 import { loadPledges, migrateLegacyPledge, pledgeIsOver, removePledge, updatePledge } from "../../services/pledges";
 import { completePledge, sendPledgeData } from "../../services/sendPledgeData";
 import { auth } from "../../firebaseConfig";
@@ -83,10 +82,8 @@ export const useHome = (navigation: Interfaces.HomeScreenProps["navigation"]) =>
     Alert.alert(
       "Pledge forfeited",
       forfeited.length === 1
-        ? forfeited[0].pledgeValue > 0
-          ? `Screen Time access was turned off, so your ${CURRENCY_SYMBOL}${forfeited[0].pledgeValue} pledge was charged, as agreed in the terms.`
-          : "Screen Time access was turned off, so your pledge has ended, as agreed in the terms."
-        : `Screen Time access was turned off, so your ${forfeited.length} running pledges were charged, as agreed in the terms.`
+        ? "Screen Time access was turned off, so your pledge has ended."
+        : `Screen Time access was turned off, so your ${forfeited.length} running pledges have ended.`
     );
   }, []);
 
@@ -124,14 +121,14 @@ export const useHome = (navigation: Interfaces.HomeScreenProps["navigation"]) =>
     refreshUsage();
 
     // Pledges carried over from the single-pledge build were never recorded
-    // server-side; without that they cannot be charged or watched.
+    // server-side; without that they cannot be watched.
     for (const p of list) {
       if (p.synced) continue;
       try {
         const user = auth.currentUser;
         if (!user) break;
         await sendPledgeData(
-          { id: p.id, pledgeValue: p.pledgeValue, timeValue: p.timeValue, durationDays: p.durationDays, startedAt: p.startedAt },
+          { id: p.id, timeValue: p.timeValue, durationDays: p.durationDays, startedAt: p.startedAt },
           await user.getIdToken()
         );
         pledgesRef.current = await updatePledge(p.id, { synced: true });

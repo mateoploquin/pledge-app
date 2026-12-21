@@ -17,6 +17,19 @@ function loadServiceAccount(): Record<string, string> {
   return JSON.parse(json);
 }
 
+/** The Firebase project real users live in. Everything else is development. */
+export const PRODUCTION_PROJECT = "pledgetrial";
+
+/** The project this server's service account belongs to. */
+export function firebaseProjectId(): string {
+  return loadServiceAccount().project_id ?? "unknown";
+}
+
+/** "production" on real users' data, "development" on anything else (owner, 20 Nov 2026). */
+export function serverEnv(): "production" | "development" {
+  return firebaseProjectId() === PRODUCTION_PROJECT ? "production" : "development";
+}
+
 export function firebaseApp(): App {
   if (!app) {
     app = getApps()[0] ?? initializeApp({ credential: cert(loadServiceAccount()) });
@@ -47,38 +60,32 @@ export type UserRecord = {
   uid: string;
   email?: string;
   displayName?: string;
-  stripeCustomerId?: string;
-  /** The live-mode customer; `stripeCustomerId` is the sandbox one. */
-  stripeCustomerIdLive?: string;
-  pledgeValue?: number;
   timeValue?: number;
   durationDays?: number;
-  pledgeSetAt?: string;
   createdAt?: string;
   updatedAt?: string;
   lastHeartbeatAt?: string;
   screenTimeAuthorized?: boolean;
 };
 
-export type PledgeStatus = "active" | "surrendered" | "completed" | "forfeited";
+/** "surrendered" is the old name for giving up, on records from before 20 Nov 2026. */
+export type PledgeStatus = "active" | "given_up" | "surrendered" | "completed" | "forfeited";
 export type ForfeitReason = "app_deleted" | "screen_time_revoked";
 
 export type PledgeRecord = {
   id: string;
-  pledgeValue: number;
+  /** Old records only: the money pledged before the app dropped money (20 Nov 2026). */
+  pledgeValue?: number;
   timeValue: number;
   durationDays: number;
   status: PledgeStatus;
   createdAt: string;
   endsAt: string;
-  chargedAt?: string;
   completedAt?: string;
-  paymentIntentId?: string;
+  givenUpAt?: string;
+  forfeitedAt?: string;
   forfeitReason?: ForfeitReason;
-  /** Set when a forfeit charge was attempted but did not succeed. */
-  chargeError?: string;
-  /** Paid 5-minute breaks, counted per local day of the phone (YYYY-MM-DD). */
-  breaks?: Record<string, number>;
+  /** Breaks live in the "breaks" subcollection, one doc each ({ day, createdAt }). */
 };
 
 export type DeviceRecord = {

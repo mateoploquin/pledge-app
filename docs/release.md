@@ -4,7 +4,23 @@ How a build gets from this repo to TestFlight and the App Store, and where
 things stand. Keep this file current; it is the one place that says why a
 store build differs from the dev build.
 
-## Current status (19 November 2026)
+## Current status (20 November 2026)
+
+**Not in a build yet (20 November 2026): no money, the coach, dev and prod
+worlds.** Stripe is gone from the app and the backend (App Review rejected
+money penalties under 3.2.2; see `docs/product.md`), "Tap to start" opens
+the coach (Steve, with the report extension's new `coachTake` film), and
+`EXPO_PUBLIC_APP_ENV` splits development from production (see
+"Environments" in `docs/architecture.md`). It needs a full native build
+(the Stripe native module left, `CoachTake.swift` joined the report
+extension). Deploy the backend first (`cd backend && vercel --prod
+--yes`): the new app calls `/pledge/:id/give-up` and `/pledge/:id/break`,
+which the deployed backend doesn't have yet. Builds 39 and older call the
+removed `/stripe/*` routes, so on them giving up and breaks fail once the
+new backend is live. The dev world is live (20 Nov 2026):
+https://pledge-backend-dev.vercel.app on Firebase `pledge-dev-af6de`,
+seeded with 5 fake users; this Mac's `.env.local` points the simulator at it. Check on the phone: the coach's film and its
+hand-overs, the coach skipping the mirror, giving up and breaks.
 
 **Build 39 (1.1.0) is being built for TestFlight** (19 November 2026, EAS build b30e69fc, submission a496c0a2). On top of build 38: the mirror's life pulls back again, the hours gathering into days; $0 pledges (backend deployed first); the seal comes in gradually, has a hold button that breathes and fills, and a slower close; Home comes into being after the seal. See commit 723ffe0.
 
@@ -226,16 +242,14 @@ and that the built app has `Extensions/ReportExtension.appex`.
 
 ## Before the App Store (not needed for TestFlight)
 
-- [x] Live Stripe keys on Vercel production (19 Nov 2026, new Stripe
-      account; Apple Pay certificate for `merchant.pledge.applepay` uploaded
-      to it). Test cards no longer work against this backend.
-- [x] Currency: US dollars (decided 29 Oct 2026). `CURRENCY_SYMBOL` in
-      `src/config.ts`, `PLEDGE_CURRENCY` defaults to `usd` on the backend,
-      the terms say "US dollars". Needs a backend deploy and a new build.
+- [x] No money anywhere (20 Nov 2026): Stripe removed from the app, the
+      backend and the terms (guideline 3.2.2). Needs a backend deploy and a
+      new build.
+- [ ] Remove the now-unused `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`
+      and `PLEDGE_CURRENCY` from Vercel production (owner). The Apple Pay
+      merchant id `merchant.pledge.applepay` is no longer used either.
 - [x] Charity removed everywhere (19 Nov 2026): no charity line in the
       terms or the app. Needs a backend deploy.
-- [x] Paid breaks stay on Stripe (19 Nov 2026); in the terms and the App
-      Review notes. Needs a backend deploy.
 - [ ] App Privacy questionnaire in App Store Connect. Include the purpose
       text (user content, linked to the user, not used for tracking).
 - [ ] Screenshots from a real device.

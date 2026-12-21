@@ -1,5 +1,9 @@
 {
+  "framework": "hono",
   "crons": [
-    { "path": "/cron/check-devices", "schedule": "0 9 * * *" }
+    {
+      "path": "/cron/check-devices",
+      "schedule": "0 9 * * *"
+    }
   ]
 }

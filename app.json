@@ -20,7 +20,8 @@
         "NSCameraUsageDescription": "Pledge does not use the camera for any purpose",
         "UIBackgroundModes": [
           "remote-notification"
-        ]
+        ],
+        "NSMicrophoneUsageDescription": "Steve listens while you talk to him, and only then."
       },
       "googleServicesFile": "./GoogleService-Info.plist",
       "config": {
@@ -74,16 +75,15 @@
           "appGroup": "group.com.pledgecompany.pledge"
         }
       ],
-      [
-        "@stripe/stripe-react-native",
-        {
-          "merchantIdentifier": "merchant.pledge.applepay",
-          "enableGooglePay": false
-        }
-      ],
       "expo-apple-authentication",
       "expo-notifications",
-      "./plugins/with-pods-deployment-target"
+      "./plugins/with-pods-deployment-target",
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "microphonePermission": "Steve listens while you talk to him, and only then."
+        }
+      ]
     ]
   }
 }

@@ -8,9 +8,8 @@ import Caption from "../../components/ink/caption";
 import UsageBar from "../../components/ink/usage-bar";
 import SurrenderModal from "../../components/modals/surrender-modal";
 import { pledgeLine } from "../../components/cards/pledge-card";
-import { BREAK_MINUTES, BREAK_PRICE } from "../home/home.constants";
+import { BREAK_MINUTES } from "../home/home.constants";
 import { usePledgeDetail } from "./use-pledge-detail";
-import { CURRENCY_SYMBOL } from "../../config";
 import { TopApps, isActivityReportAvailable } from "../../../modules/pledge-activity-report";
 import { ActivityIcons } from "../../../modules/pledge-activity-labels";
 import { pledgeEndsAt } from "../../services/pledges";
@@ -62,14 +61,12 @@ const PledgeDetail: React.FC<Props> = ({ navigation, route }) => {
 
   if (!pledge) return <InkScreen backLabel="Pledges" onBack={() => navigation.goBack()}><View /></InkScreen>;
 
-  const { timeValue, pledgeValue } = pledge;
+  const { timeValue } = pledge;
   const endsOn = new Date(pledgeEndsAt(pledge)).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   const { bold, rest, counting } = pledgeLine(pledge, usage);
   const used = Math.min(usage.usedMinutes, timeValue);
-  // A $0 pledge is on the user's word alone: nothing to pay, no paid breaks.
-  const paid = pledgeValue > 0;
   const limit = timeValue === 0 ? `Apps blocked all day until ${endsOn}` : `${timeValue} min a day until ${endsOn}`;
-  const terms = paid ? `${limit}, or you pay ${CURRENCY_SYMBOL}${pledgeValue}.` : `${limit}, on your word alone.`;
+  const terms = `${limit}, on your word.`;
 
   return (
     <InkScreen
@@ -77,9 +74,9 @@ const PledgeDetail: React.FC<Props> = ({ navigation, route }) => {
       onBack={() => navigation.goBack()}
       footer={
         <>
-          {paid && blocked && breaksLeft > 0 && (
+          {blocked && breaksLeft > 0 && (
             <PillButton
-              text={`${BREAK_MINUTES} minutes for ${CURRENCY_SYMBOL}${BREAK_PRICE}`}
+              text={`Take ${BREAK_MINUTES} minutes`}
               tone="primary"
               onPress={takeBreak}
               busy={buyingBreak}
@@ -108,10 +105,7 @@ const PledgeDetail: React.FC<Props> = ({ navigation, route }) => {
                 familyActivitySelection={pledge.selectionEvent?.familyActivitySelection}
                 style={styles.apps}
               />
-              <Text style={styles.stake}>
-                {CURRENCY_SYMBOL}
-                {pledgeValue}
-              </Text>
+              <Text style={styles.stake}>{timeValue > 0 ? `${timeValue} min a day` : "Blocked"}</Text>
             </View>
             <Text style={styles.line}>
               <Text style={styles.bold}>{bold}</Text>

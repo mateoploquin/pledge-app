@@ -1,0 +1,8 @@
+# Never upload secrets with a deploy
+.env
+.env.*
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Research spike output and seeds: personal data
+research-runs/

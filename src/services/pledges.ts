@@ -87,7 +87,6 @@ export async function migrateLegacyPledge(): Promise<Pledge | undefined> {
   const pledge: Pledge = {
     id: newPledgeId(),
     selectionEvent: settings.selectionEvent,
-    pledgeValue: settings.pledgeValue,
     timeValue: settings.timeValue,
     durationDays: settings.durationDays ?? CHALLENGE_DURATION,
     startedAt: start ?? new Date().toISOString(),

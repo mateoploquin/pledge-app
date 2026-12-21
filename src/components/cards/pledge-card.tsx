@@ -4,7 +4,6 @@ import PressableScale from "../buttons/pressable-scale";
 import { ActivityIcons } from "../../../modules/pledge-activity-labels";
 import { Pledge } from "../../types";
 import { DailyUsage, breakEndsAt, isOnBreak } from "../../screens/home/home.controller";
-import { CURRENCY_SYMBOL } from "../../config";
 import { pledgeEndsAt } from "../../services/pledges";
 import GlassSurface from "../ink/glass-surface";
 import { PledgeStatus } from "../ink/status-badge";
@@ -59,7 +58,7 @@ export const pledgeLine = (pledge: Pledge, usage: DailyUsage, now = Date.now()):
 
 /**
  * One running pledge, a glass bubble (Paper "Proposal: one light", C2):
- * which apps and what's at stake, one quiet sentence, and the bar while
+ * which apps and their daily limit, one quiet sentence, and the bar while
  * minutes are being counted. The days left and the small print are on the
  * pledge's own page.
  */
@@ -71,15 +70,12 @@ const PledgeCard: React.FC<PledgeCardProps> = ({ pledge, usage, onPress }) => {
     <PressableScale onPress={onPress} scaleTo={0.985} haptic="tap" style={styles.press}>
       <GlassSurface style={styles.card}>
         <View style={styles.row}>
-          {/* The apps as small icons (names can't be fitted), the stake on the right. */}
+          {/* The apps as small icons (names can't be fitted), the daily limit on the right. */}
           <ActivityIcons
             familyActivitySelection={pledge.selectionEvent?.familyActivitySelection}
             style={styles.apps}
           />
-          <Text style={styles.stake}>
-            {CURRENCY_SYMBOL}
-            {pledge.pledgeValue}
-          </Text>
+          <Text style={styles.stake}>{pledge.timeValue > 0 ? `${pledge.timeValue} min a day` : "Blocked"}</Text>
         </View>
         <Text style={styles.line}>
           <Text style={styles.bold}>{bold}</Text>
