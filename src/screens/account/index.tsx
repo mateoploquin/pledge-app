@@ -29,7 +29,7 @@ const HELP_EMAIL = "mateoploquina@gmail.com";
  * build 32). Without a mail app, the address is shown instead.
  */
 const openHelp = async () => {
-  const url = `mailto:${HELP_EMAIL}?subject=${encodeURIComponent("Pledge help")}`;
+  const url = `mailto:${HELP_EMAIL}?subject=${encodeURIComponent("Steve help")}`;
   try {
     await Linking.openURL(url);
   } catch {
@@ -89,7 +89,7 @@ export const AccountScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
     if (running > 0) {
       Alert.alert(
         "A pledge is running",
-        "Signing out would stop Pledge from watching your apps. Finish or give up your pledges first."
+        "Signing out would stop Steve from watching your apps. Finish or give up your pledges first."
       );
       return;
     }
@@ -110,7 +110,7 @@ export const AccountScreen: React.FC<{ navigation: any }> = ({ navigation }) => 
     <InkScreen
       onBack={() => navigation.goBack()}
       backLabel="Home"
-      topRight={<Caption>Pledge</Caption>}
+      topRight={<Caption>Steve</Caption>}
     >
       <ScrollView contentContainerStyle={[styles.scroll, styles.fill, styles.flush]} showsVerticalScrollIndicator={false}>
         <Line size="heading" text="Account" style={styles.title} />

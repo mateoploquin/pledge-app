@@ -82,7 +82,7 @@ const SetApps: React.FC<SetAppsProps> = ({
   const showDeniedHelp = () =>
     Alert.alert(
       "Screen Time access needed",
-      "Pledge can only limit apps if it has Screen Time access. Turn it on in Settings and come back.",
+      "Steve can only limit apps if it has Screen Time access. Turn it on in Settings and come back.",
       [
         { text: "Open Settings", onPress: Linking.openSettings },
         { text: "Cancel", style: "cancel" },

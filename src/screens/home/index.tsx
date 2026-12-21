@@ -264,7 +264,7 @@ const HomeScreen: FC<Interfaces.HomeScreenProps> = ({ navigation, route }) => {
             </View>
             <Callout
               title="Screen Time access is off."
-              text="Pledge can't block your apps without it. Turning it off during a pledge ends that pledge."
+              text="Steve can't block your apps without it. Turning it off during a pledge ends that pledge."
             />
           </View>
         ) : empty ? (

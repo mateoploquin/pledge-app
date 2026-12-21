@@ -2,7 +2,10 @@
 
 Read this first. It is the map; the detail lives in `docs/`.
 
-Pledge is an iOS screen time coach: Steve, the coach, looks at last week's
+The app is called Steve (owner, 21 Dec 2026: "Pledge" read as a punishment;
+was Pledge until then, and the repo, bundle id `com.pledgecompany.pledge`,
+scheme and code names keep "pledge"). A pledge is still the promise inside
+it. Steve is an iOS screen time coach: Steve, the coach, looks at last week's
 Screen Time with you, then you pick apps, set a daily limit, choose 7/15/30
 days and give your word. The apps are blocked by Screen Time when the limit
 is hit. Giving up early, deleting the app or revoking Screen Time access

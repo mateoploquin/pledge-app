@@ -202,6 +202,11 @@ paid.
   the 23 Nov decisions "No pledges" and "No Screen Time at all". Screen
   Time, the film, app picking and blocking stay. Steve is the product;
   noise is where he starts.
+- **The app is called Steve** (owner, 21 Dec 2026: "Pledge references
+  like a punishment"). Display name, logo wordmark (STEVE, same serif and
+  spacing, `assets/brand/steve-*`) and landing page changed; bundle id,
+  scheme and code names stay `pledge`. Still to do: App Store Connect
+  name, the Terms and Privacy pages (`backend/src/legal.ts`), Paper.
 - **The pledge stays, as Steve's experiment** (21 Dec 2026, proposal the
   owner went ahead with). A pledge is the promise to yourself the North
   star is about: Steve proposes it, you accept it with one tap and seal

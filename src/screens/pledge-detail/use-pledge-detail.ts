@@ -154,7 +154,7 @@ export const usePledgeDetail = (navigation: any, id: string, surrenderAt?: numbe
       try {
         await startBreak(updated, startedAt);
       } catch (e: any) {
-        Alert.alert("Your break started, but the apps didn't unlock", `Open Pledge again in a moment.\n\n${e?.message ?? ""}`);
+        Alert.alert("Your break started, but the apps didn't unlock", `Open Steve again in a moment.\n\n${e?.message ?? ""}`);
       }
     } catch (error: any) {
       const detail = error?.response?.data?.error ?? error?.message ?? "Unknown error";

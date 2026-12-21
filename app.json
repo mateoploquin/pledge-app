@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Pledge",
+    "name": "Steve",
     "slug": "pledge-app",
     "scheme": "pledge",
     "version": "1.1.0",
@@ -17,7 +17,7 @@
       "buildNumber": "39",
       "bundleIdentifier": "com.pledgecompany.pledge",
       "infoPlist": {
-        "NSCameraUsageDescription": "Pledge does not use the camera for any purpose",
+        "NSCameraUsageDescription": "Steve does not use the camera for any purpose",
         "UIBackgroundModes": [
           "remote-notification"
         ],

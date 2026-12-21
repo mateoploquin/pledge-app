@@ -116,7 +116,7 @@ const ScreenTimeMirror: React.FC<ScreenTimeMirrorProps> = ({
     if (authorizationStatus === AuthorizationStatus.denied) {
       Alert.alert(
         "Screen Time access needed",
-        "Pledge can only show and limit your apps with Screen Time access. Turn it on in Settings and come back.",
+        "Steve can only show and limit your apps with Screen Time access. Turn it on in Settings and come back.",
         [
           { text: "Open Settings", onPress: Linking.openSettings },
           { text: "Cancel", style: "cancel" },

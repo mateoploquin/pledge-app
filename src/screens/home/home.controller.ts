@@ -129,7 +129,7 @@ export function shieldPayload(pledge: Pick<Pledge, "id">): [any, any] {
       behavior: "close",
       payload: {
         title: "Unlock your apps?",
-        body: "Tap to open Pledge and give up your pledge to unlock.",
+        body: "Tap to open Steve and give up your pledge to unlock.",
         sound: "default",
         interruptionLevel: "timeSensitive",
         identifier: `pledge-unlock-${pledge.id}`,
