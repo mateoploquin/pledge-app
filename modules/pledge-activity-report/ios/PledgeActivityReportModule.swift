@@ -182,15 +182,25 @@ final class PledgeActivityReportView: ExpoView {
         DeviceActivityReport(DeviceActivityReport.Context(context), filter: filter)
           .id(generation)
           .frame(maxWidth: .infinity, maxHeight: .infinity))
+    // The coach's take is full screen and places its sun at 30% of the whole
+    // screen. On a phone the hosted report was laid out below the Dynamic
+    // Island without being told (its safe area read 0), so the film's dots
+    // and sun landed ~42 pt below the app's (owner's screenshot, 21 Dec
+    // 2026). Full screen, no safe area: the film's frame is the screen.
+    let fullScreen = context == "coachTake" || context == "coachTakePreview"
+    let hosted = fullScreen ? AnyView(root.ignoresSafeArea()) : root
 
     if let host {
-      host.rootView = root
+      host.rootView = hosted
     } else {
-      let controller = UIHostingController(rootView: root)
+      let controller = UIHostingController(rootView: hosted)
       controller.view.backgroundColor = .clear
       controller.view.isUserInteractionEnabled = false
       addSubview(controller.view)
       host = controller
+    }
+    if #available(iOS 16.4, *) {
+      host?.safeAreaRegions = fullScreen ? [] : .all
     }
     host?.view.frame = bounds
   }
