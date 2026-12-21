@@ -45,8 +45,11 @@ Apple lets us do, how to build, and the traps already walked into.
   is stored once. `window.PLEDGE_API` at the top of the file is the backend
   it posts to. The life-in-days squares use the mirror's sums (24-hour
   days, an 80-year life, 3 h 45 min as the average). Preview with
-  `python3 -m http.server 4173` in `web/`. Not deployed yet: it needs its
-  own Vercel project (root `web/`) and a domain.
+  `python3 -m http.server 4173` in `web/`. Live at
+  https://pledge-ashen.vercel.app (21 Dec 2026): Vercel project `pledge`,
+  root `web/`, no framework, Vercel Authentication on previews only. Pushes
+  don't deploy it; redeploy by hand. Since 21 Dec 2026 it is only the hero
+  ("Reclaim your life.") and the email form. No custom domain yet.
 
 ## Repo map
 
